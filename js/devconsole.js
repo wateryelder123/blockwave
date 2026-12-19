@@ -3,19 +3,33 @@
   "use strict";
 
   const D = window.BWData;
+  const OWNER_KEY = "blockwave_dev_enabled";
 
   const DevConsole = {
     el: null,
     logEl: null,
+    toggleBtn: null,
     openState: false,
+
+    isAuthorized() {
+      try { return localStorage.getItem(OWNER_KEY) === "1"; } catch (e) { return false; }
+    },
+
+    syncAccess() {
+      const ok = !!Store.current && this.isAuthorized();
+      if (this.toggleBtn) this.toggleBtn.hidden = !ok;
+      if (!ok && this.openState) this.close();
+    },
 
     init() {
       this.el = document.getElementById("devConsole");
       this.logEl = document.getElementById("devLog");
+      this.toggleBtn = document.getElementById("devConsoleToggle");
       if (!this.el) return;
 
-      document.getElementById("devConsoleToggle").addEventListener("click", () => this.toggle());
+      if (this.toggleBtn) this.toggleBtn.addEventListener("click", () => this.toggle());
       document.getElementById("devCloseBtn").addEventListener("click", () => this.close());
+      this.syncAccess();
 
       // hotkeys: `, Ctrl+Shift+D, or Escape to close
       window.addEventListener("keydown", (e) => {
@@ -24,6 +38,7 @@
           this.close();
           return;
         }
+        if (!this.isAuthorized()) return;
         const inInput = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
         if ((e.key === "`" && !inInput) || (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "d")) {
           e.preventDefault();
@@ -181,7 +196,7 @@
     },
 
     open() {
-      if (!Store.current || !this.el) return;
+      if (!Store.current || !this.el || !this.isAuthorized()) return;
       this.openState = true;
       this.el.hidden = false;
       this.syncUI();

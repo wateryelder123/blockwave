@@ -92,6 +92,7 @@
       }
       window.Rewards.render();
       window.Game.onStateChange();
+      if (window.DevConsole) window.DevConsole.syncAccess();
       if (window.GamesHub && this.view === "play") window.GamesHub.refreshWallet();
     },
 
