@@ -680,16 +680,18 @@
       const moving = mlen > 0.05;
       if (moving) {
         mx /= mlen; mz /= mlen;
+        // crisp Roblox-style acceleration (zero icy sliding!)
         this.vx = mx * baseSpd;
         this.vz = mz * baseSpd;
         const tgtYaw = Math.atan2(mx, mz);
         let diff = tgtYaw - this.facingYaw;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        this.facingYaw += diff * Math.min(1, dt * 12);
+        this.facingYaw += diff * Math.min(1, dt * 16);
       } else {
-        this.vx *= Math.pow(0.001, dt);
-        this.vz *= Math.pow(0.001, dt);
+        // instant crisp stop — no sliding!
+        this.vx = 0;
+        this.vz = 0;
       }
 
       // moving platforms
@@ -805,6 +807,23 @@
         if (Math.hypot(this.px - this.goalObj.x, this.pz - this.goalObj.z) < 1.8 && Math.abs(this.py - this.goalObj.y) < 2.2) {
           this._win();
         }
+      }
+
+      // player-to-player collision (bump into friends instead of phasing through!)
+      if (this.remotePlayers) {
+        const minDist = 0.96;
+        Object.values(this.remotePlayers).forEach(rp => {
+          if (!rp) return;
+          if (Math.abs(this.py - rp.y) > 1.8) return;
+          const dx = this.px - rp.x;
+          const dz = this.pz - rp.z;
+          const d = Math.hypot(dx, dz);
+          if (d > 0.001 && d < minDist) {
+            const push = (minDist - d);
+            this.px += (dx / d) * push * 0.7;
+            this.pz += (dz / d) * push * 0.7;
+          }
+        });
       }
 
       // update player transform & animation

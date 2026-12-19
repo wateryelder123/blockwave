@@ -161,6 +161,16 @@
           this.use3D = !this.use3D;
           this.restart();
         });
+        const fsBtn = document.getElementById("phFullscreenBtn");
+        if (fsBtn) fsBtn.addEventListener("click", () => this.toggleFullscreen());
+        window.addEventListener("keydown", (e) => {
+          if (window.App.view !== "play") return;
+          const inInput = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+          if (!inInput && e.key.toLowerCase() === "f") {
+            e.preventDefault();
+            this.toggleFullscreen();
+          }
+        });
         if (this.editBtn) this.editBtn.addEventListener("click", () => {
           if (this.customGame && window.Creator) {
             window.Creator.loadGame(this.customGame.id);
@@ -238,6 +248,16 @@
       if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
       if (window.World3D) window.World3D.stop();
       this.keys = {};
+    },
+
+    toggleFullscreen() {
+      const stage = document.querySelector(".playhub-stage");
+      if (!stage) return;
+      if (!document.fullscreenElement) {
+        (stage.requestFullscreen || stage.webkitRequestFullscreen || (() => {})).call(stage);
+      } else {
+        (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document);
+      }
     },
 
     restart() {

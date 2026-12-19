@@ -291,8 +291,12 @@
       });
       return { wings };
     } else if (back.style === "cape") {
-      add(box(0.76, 0.92, 0.06, cm, 0, y - 0.1, -0.25));
-      add(box(0.8, 0.08, 0.08, am, 0, y + 0.35, -0.25));
+      const capePivot = new T.Group();
+      capePivot.position.set(0, y + 0.34, -0.23);
+      capePivot.add(box(0.76, 0.94, 0.055, cm, 0, -0.47, -0.02));
+      capePivot.add(box(0.8, 0.09, 0.08, am, 0, 0, 0));
+      rig.add(capePivot);
+      return { cape: capePivot };
     } else if (back.style === "sword" || back.style === "greatsword") {
       const big = back.style === "greatsword";
       const sw = new T.Group();
@@ -507,6 +511,7 @@
     if (hatG.userData.halo) { parts.halo = hatG.userData.halo; parts.haloBaseY = hatG.userData.haloBaseY || 0.44; }
     if (backExtra && backExtra.flames) parts.flames = backExtra.flames;
     if (backExtra && backExtra.wings) parts.wings = backExtra.wings;
+    if (backExtra && backExtra.cape) parts.cape = backExtra.cape;
 
     shadows(root, opts.noShadow !== true, opts.noShadow !== true);
     root.userData = { rig, parts, trail: L.trail || null, kind: "block-character" };
@@ -550,6 +555,13 @@
     if (p.orbitFire) {
       p.orbitFire.rotation.y += dt * 3.2;
     }
+    if (p.cape) {
+      const targetCape = !grounded ? 0.62 + Math.sin(t * 14) * 0.08 : (moving ? 0.38 + Math.sin(phase * 1.1) * 0.12 : 0.08 + Math.sin(t * 2.2) * 0.04);
+      p.cape.rotation.x = L(p.cape.rotation.x, targetCape);
+    }
+    // subtle dynamic forward lean when running!
+    const targetLean = moving ? 0.11 : 0;
+    u.rig.rotation.x = L(u.rig.rotation.x, targetLean);
   }
 
   window.Block3D = {
