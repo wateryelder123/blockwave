@@ -1003,13 +1003,7 @@
           f.m.position.z = f.bz + Math.cos(this.elapsed * f.spd * 0.9 + f.ph) * 1.4;
         });
       }
-      if (this.mode === "hangout" && Math.hypot(this.px, this.pz) < 26) {
-        this.crackleTimer += dt;
-        if (this.crackleTimer > 0.25 + Math.random() * 0.45) {
-          this.crackleTimer = 0;
-          if (window.BWAudio) window.BWAudio.playCracklePop();
-        }
-      }
+      // (campfire crackle noise removed per feedback)
       // keep 3D fishing rod, line & jumping caught fish animated!
       if (this.rodMesh) {
         this.rodMesh.position.set(this.px + 0.35, this.py + 0.3, this.pz);
