@@ -45,29 +45,87 @@
     osc.stop(c.currentTime + dur + 0.02);
   }
 
-  const CHORDS = [
-    [261.63, 329.63, 392.00], // C
-    [220.00, 261.63, 329.63], // Am
-    [174.61, 220.00, 261.63], // F
-    [196.00, 246.94, 293.66]  // G
+  const TRACK_KEY = "blockwave_soundtrack_v1";
+  const TRACK_DURATION_MS = 4 * 60 * 1000; // 4 minutes per track!
+
+  const TRACKS = [
+    {
+      name: "Evening Tide",
+      barMs: 2400,
+      chords: [
+        [261.63, 329.63, 392.00], // C
+        [220.00, 261.63, 329.63], // Am
+        [174.61, 220.00, 261.63], // F
+        [196.00, 246.94, 293.66]  // G
+      ]
+    },
+    {
+      name: "Starlight Drift",
+      barMs: 2600,
+      chords: [
+        [293.66, 369.99, 440.00], // D
+        [246.94, 293.66, 369.99], // Bm
+        [196.00, 246.94, 293.66], // G
+        [220.00, 277.18, 329.63]  // A
+      ]
+    },
+    {
+      name: "Quiet Meadow",
+      barMs: 2800,
+      chords: [
+        [174.61, 220.00, 261.63], // F
+        [293.66, 349.23, 440.00], // Dm
+        [233.08, 293.66, 349.23], // Bb
+        [261.63, 329.63, 392.00]  // C
+      ]
+    },
+    {
+      name: "Lantern Pier",
+      barMs: 2700,
+      chords: [
+        [164.81, 196.00, 246.94], // Em
+        [261.63, 329.63, 392.00], // C
+        [196.00, 246.94, 293.66], // G
+        [293.66, 369.99, 440.00]  // D
+      ]
+    }
   ];
+
+  let trackIdx = 0;
+  try {
+    const saved = Number(localStorage.getItem(TRACK_KEY));
+    if (!isNaN(saved) && saved >= 0 && saved < TRACKS.length) trackIdx = saved;
+  } catch (e) {}
   let chordIdx = 0;
+  let trackStart = 0;
 
   function startAmbience() {
     if (musicTimer) return;
+    trackStart = Date.now();
     const playBar = () => {
       if (!unlocked || (typeof window.BW_VOLUME === "number" && window.BW_VOLUME <= 0.01)) return;
       if (!window.App || window.App.view !== "play") return;
-      const chord = CHORDS[chordIdx % CHORDS.length];
+
+      // Advance to the next peaceful soundtrack after 4 minutes
+      if (Date.now() - trackStart >= TRACK_DURATION_MS) {
+        trackIdx = (trackIdx + 1) % TRACKS.length;
+        chordIdx = 0;
+        trackStart = Date.now();
+        try { localStorage.setItem(TRACK_KEY, String(trackIdx)); } catch (e) {}
+      }
+
+      const track = TRACKS[trackIdx];
+      const chord = track.chords[chordIdx % track.chords.length];
       chordIdx++;
       chord.forEach((f, i) => {
-        setTimeout(() => tone(f * 0.5, 1.8, "sine", 0.032), i * 80);
+        setTimeout(() => tone(f * 0.5, 2.1, "sine", 0.03), i * 95);
       });
-      // soft arpeggio note
-      setTimeout(() => tone(chord[2], 0.45, "triangle", 0.025), 550);
+      // soft calming arpeggio notes
+      setTimeout(() => tone(chord[2], 0.55, "triangle", 0.022), 620);
+      setTimeout(() => tone(chord[1], 0.45, "sine", 0.016), 1300);
     };
     playBar();
-    musicTimer = setInterval(playBar, 2400);
+    musicTimer = setInterval(playBar, 2600);
   }
 
   function unlock() {
@@ -80,6 +138,15 @@
   window.addEventListener("keydown", unlock, { passive: true });
 
   window.BWAudio = {
+    tracks: TRACKS,
+    currentTrack() { return TRACKS[trackIdx]; },
+    nextTrack() {
+      trackIdx = (trackIdx + 1) % TRACKS.length;
+      chordIdx = 0;
+      trackStart = Date.now();
+      try { localStorage.setItem(TRACK_KEY, String(trackIdx)); } catch (e) {}
+      return TRACKS[trackIdx];
+    },
     updateVolume,
     startAmbience,
     playStep() {
