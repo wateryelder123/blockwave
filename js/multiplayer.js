@@ -167,7 +167,10 @@
           yaw: Number((st.yaw || 0).toFixed(2)),
           score: Number(st.score || 0),
           moving: !!st.moving,
-          grounded: st.grounded !== false
+          grounded: st.grounded !== false,
+          sitting: !!st.sitting,
+          sitPose: Number(st.sitPose || 0),
+          fishing: !!st.fishing
         }
       });
     },

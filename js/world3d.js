@@ -58,9 +58,13 @@
     fireflies: [],
     benches: [],
     isSitting: false,
+    sitPose: 0,
     isFishing: false,
     fishTimer: 0,
     bobber: null,
+    rodMesh: null,
+    fishLine: null,
+    caughtFish: null,
     crackleTimer: 0,
     respawnTimer: 0,
     stepTimer: 0,
@@ -141,6 +145,11 @@
           this._jump();
         }
         if (!this.keys[k] && k === "e") this._interact();
+        if (!this.keys[k] && k === "q" && this.isSitting) {
+          this.sitPose = (this.sitPose + 1) % 3;
+          const names = ["Chill Sit", "Warm Hands", "Stargaze"];
+          window.App.toast(`Pose: ${names[this.sitPose]}`, "info");
+        }
         this.keys[k] = true;
         if (k === "r") this.restart();
       });
@@ -315,7 +324,7 @@
         rp.mesh.rotation.y = rp.yaw;
         const nameSp = rp.mesh.children.find(c => c.isSprite);
         if (nameSp) nameSp.visible = this.showNametags !== false;
-        B.animateCharacter(rp.mesh, { time: this.elapsed, dt, moving: !!p.moving, grounded: p.grounded !== false, speed: p.moving ? 8 : 0 });
+        B.animateCharacter(rp.mesh, { time: this.elapsed, dt, moving: !!p.moving, grounded: p.grounded !== false, speed: p.moving ? 8 : 0, sitting: !!p.sitting, sitPose: p.sitPose || 0, fishing: !!p.fishing });
       });
     },
 
@@ -377,8 +386,12 @@
       this.fireflies = [];
       this.benches = [];
       this.isSitting = false;
+      this.sitPose = 0;
       this.isFishing = false;
       this.bobber = null;
+      this.rodMesh = null;
+      this.fishLine = null;
+      this.caughtFish = null;
       this.fishTimer = 0;
       this.crackleTimer = 0;
       this.respawnTimer = 0;
@@ -676,16 +689,36 @@
       }
       if (this.isFishing) {
         if (this.fishTimer <= 0) {
-          // Catch fish!
+          // Catch a visible 3D RP fish that arcs out of the water!
+          const fishTypes = [
+            { name: "Sunset Trout", color: 0xf97316 },
+            { name: "Glow Koi", color: 0x38bdf8 },
+            { name: "Golden Bass", color: 0xfacc15 },
+            { name: "Coral Snapper", color: 0xfb7185 }
+          ];
+          const caught = fishTypes[Math.floor(Math.random() * fishTypes.length)];
           const bonus = 15 + Math.floor(Math.random() * 25);
           Store.state.coins += bonus;
           Store.state.coinsEarned = (Store.state.coinsEarned || 0) + bonus;
           if (Math.random() < 0.25) Store.state.gems += 1;
           Store.save();
           if (window.BWAudio) window.BWAudio.playCatch();
-          window.App.toast(`Caught a fish! +${bonus} coins!`, "success", "trophy");
+          window.App.toast(`Caught a ${caught.name}! (+${bonus} coins)`, "success", "trophy");
+
+          // Spawn jumping 3D fish sprite/model!
+          const T = B.T;
+          const fg = new T.Group();
+          fg.add(B.box(0.55, 0.34, 0.2, B.neon(caught.color, 0.6), 0, 0, 0));
+          const tail = new T.Mesh(new T.ConeGeometry(0.24, 0.36, 4), B.neon(caught.color, 0.5));
+          tail.rotation.z = Math.PI / 2; tail.position.set(-0.38, 0, 0); fg.add(tail);
+          const startPos = this.bobber ? this.bobber.position.clone() : new T.Vector3(this.px, -1.8, this.pz + 5.5);
+          fg.position.copy(startPos);
+          this.scene.add(fg);
+          this.caughtFish = { mesh: fg, age: 0, sx: startPos.x, sy: startPos.y, sz: startPos.z };
         }
         if (this.bobber) { this.scene.remove(this.bobber); this.bobber = null; }
+        if (this.rodMesh) { this.scene.remove(this.rodMesh); this.rodMesh = null; }
+        if (this.fishLine) { this.scene.remove(this.fishLine); this.fishLine = null; }
         this.isFishing = false;
         return;
       }
@@ -693,21 +726,38 @@
       for (const b of (this.benches || [])) {
         if (Math.hypot(this.px - b.x, this.pz - b.z) < 2.6) {
           this.isSitting = true;
+          this.sitPose = Math.floor(Math.random() * 3);
           this.px = b.x; this.py = b.y; this.pz = b.z;
           this.vx = this.vy = this.vz = 0;
           this.facingYaw = Math.atan2(-b.x, -b.z);
-          window.App.toast("Sitting by the campfire (Press E or Space to stand).", "info");
+          window.App.toast("Sitting! Press Q to switch pose · E/Space to stand.", "info");
           return;
         }
       }
       // Check near the wooden fishing pier over the ocean
       if (this.pz > 38 && Math.abs(this.px) < 4.5) {
+        const T = B.T;
         this.isFishing = true;
-        this.fishTimer = 3.2 + Math.random() * 2.5;
-        const bob = new B.T.Mesh(new B.T.SphereGeometry(0.26, 10, 8), B.neon(0xef4444, 1.0));
-        bob.position.set(this.px, -2.05, this.pz + 5.5);
+        this.fishTimer = 3.0 + Math.random() * 2.2;
+        const bob = new T.Mesh(new T.SphereGeometry(0.24, 10, 8), B.neon(0xef4444, 1.0));
+        bob.position.set(this.px, -2.05, this.pz + 6.0);
         this.scene.add(bob);
         this.bobber = bob;
+        // 3D fishing rod
+        const rod = new T.Group();
+        const pole = B.cyl(0.025, 0.045, 3.2, 8, B.std(0x8a5a3c, { roughness: 0.8 }), 0, 1.3, 1.1);
+        pole.rotation.x = 0.72;
+        rod.add(pole);
+        this.scene.add(rod);
+        this.rodMesh = rod;
+        // Visible fishing line
+        const lGeo = new T.BufferGeometry().setFromPoints([
+          new T.Vector3(this.px, this.py + 2.2, this.pz + 2.1),
+          bob.position.clone()
+        ]);
+        const line = new T.Line(lGeo, new T.LineBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.75 }));
+        this.scene.add(line);
+        this.fishLine = line;
         if (window.BWAudio) window.BWAudio.playSplash();
         window.App.toast("Fishing line cast! Wait for a bite...", "info");
       }
@@ -960,6 +1010,37 @@
           if (window.BWAudio) window.BWAudio.playCracklePop();
         }
       }
+      // keep 3D fishing rod, line & jumping caught fish animated!
+      if (this.rodMesh) {
+        this.rodMesh.position.set(this.px + 0.35, this.py + 0.3, this.pz);
+        this.rodMesh.rotation.y = this.facingYaw;
+      }
+      if (this.fishLine && this.bobber) {
+        const pos = this.fishLine.geometry.attributes.position;
+        const tipX = this.px + Math.sin(this.facingYaw) * 2.0 + 0.25;
+        const tipZ = this.pz + Math.cos(this.facingYaw) * 2.0;
+        pos.setXYZ(0, tipX, this.py + 2.55, tipZ);
+        pos.setXYZ(1, this.bobber.position.x, this.bobber.position.y, this.bobber.position.z);
+        pos.needsUpdate = true;
+      }
+      if (this.caughtFish) {
+        const cf = this.caughtFish;
+        cf.age += dt;
+        const t = Math.min(1, cf.age / 0.85);
+        const arc = Math.sin(t * Math.PI) * 3.2;
+        cf.mesh.position.set(
+          cf.sx + (this.px - cf.sx) * t,
+          cf.sy + (this.py + 2.6 - cf.sy) * t + arc,
+          cf.sz + (this.pz - cf.sz) * t
+        );
+        cf.mesh.rotation.y += dt * 7;
+        cf.mesh.rotation.z = Math.sin(cf.age * 16) * 0.35;
+        if (cf.age > 2.3) {
+          this.scene.remove(cf.mesh);
+          this.caughtFish = null;
+        }
+      }
+
       if (this.isFishing && this.bobber) {
         if (this.fishTimer > 0) {
           this.fishTimer -= dt;
@@ -976,7 +1057,7 @@
       if (promptEl) {
         let pText = "";
         if (this.mode === "hangout") {
-          if (this.isSitting) pText = "Press E or Space to stand up";
+          if (this.isSitting) pText = "Q: Switch Sit Pose · E / Space: Stand";
           else if (this.isFishing) pText = this.fishTimer <= 0 ? "Press E to reel in fish!" : "Waiting for a bite... (E to cancel)";
           else if (this.pz > 38 && Math.abs(this.px) < 4.5) pText = "Press E to Fish";
           else if ((this.benches || []).some(b => Math.hypot(this.px - b.x, this.pz - b.z) < 2.6)) pText = "Press E to Sit";
@@ -1044,11 +1125,11 @@
       // update player transform & animation
       this.player.position.set(this.px, this.py, this.pz);
       this.player.rotation.y = this.facingYaw;
-      B.animateCharacter(this.player, { time: this.elapsed, dt, moving, grounded: this.onGround, speed: Math.hypot(this.vx, this.vz) });
+      B.animateCharacter(this.player, { time: this.elapsed, dt, moving, grounded: this.onGround, speed: Math.hypot(this.vx, this.vz), sitting: this.isSitting, sitPose: this.sitPose, fishing: this.isFishing });
 
       // broadcast position + sync live remote players!
       if (window.Multiplayer) {
-        window.Multiplayer.sendPosition({ x: this.px, y: this.py, z: this.pz, yaw: this.facingYaw, score: this.runCoins, moving, grounded: this.onGround });
+        window.Multiplayer.sendPosition({ x: this.px, y: this.py, z: this.pz, yaw: this.facingYaw, score: this.runCoins, moving, grounded: this.onGround, sitting: this.isSitting, sitPose: this.sitPose, fishing: this.isFishing });
       }
       this._syncRemotePlayers(dt);
 

@@ -529,11 +529,36 @@
     const k = 1 - Math.exp(-dt * 13);
     const L = (cur, tgt) => cur + (tgt - cur) * k;
     if (!o.lockLegs) {
+      if (o.sitting) {
+        // Seated poses! (0 = chill swing, 1 = warm hands by fire, 2 = stargaze lean)
+        const pose = o.sitPose || 0;
+        const sway = Math.sin(t * 2.2) * 0.1;
+        p.legL.rotation.x = L(p.legL.rotation.x, -1.48 + sway);
+        p.legR.rotation.x = L(p.legR.rotation.x, -1.48 - sway);
+        u.rig.position.y = L(u.rig.position.y, -0.46);
+        if (pose === 1) {
+          // Warm hands forward by campfire
+          p.armL.rotation.x = L(p.armL.rotation.x, -1.1 + Math.sin(t * 3) * 0.08);
+          p.armR.rotation.x = L(p.armR.rotation.x, -1.1 + Math.cos(t * 3) * 0.08);
+          u.rig.rotation.x = L(u.rig.rotation.x, 0.12);
+        } else if (pose === 2) {
+          // Lean back stargazing
+          p.armL.rotation.x = L(p.armL.rotation.x, 0.45);
+          p.armR.rotation.x = L(p.armR.rotation.x, 0.45);
+          u.rig.rotation.x = L(u.rig.rotation.x, -0.22);
+        } else {
+          // Relaxed chill sit
+          p.armL.rotation.x = L(p.armL.rotation.x, -0.2 + Math.sin(t * 1.4) * 0.05);
+          p.armR.rotation.x = L(p.armR.rotation.x, -0.2 - Math.sin(t * 1.4) * 0.05);
+          u.rig.rotation.x = L(u.rig.rotation.x, 0);
+        }
+        return;
+      }
       p.legL.rotation.x = L(p.legL.rotation.x, swing);
       p.legR.rotation.x = L(p.legR.rotation.x, -swing);
     }
     const armTargetL = !grounded ? -2.35 : (moving ? -swing * 0.85 : Math.sin(t * 1.8) * 0.06);
-    const armTargetR = !grounded ? -2.35 : (moving ? swing * 0.85 : -Math.sin(t * 1.8) * 0.06);
+    const armTargetR = o.fishing ? -1.15 : (!grounded ? -2.35 : (moving ? swing * 0.85 : -Math.sin(t * 1.8) * 0.06));
     p.armL.rotation.x = L(p.armL.rotation.x, armTargetL);
     p.armR.rotation.x = L(p.armR.rotation.x, armTargetR);
     p.armL.rotation.z = L(p.armL.rotation.z, 0.07);
