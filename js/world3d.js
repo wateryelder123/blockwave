@@ -6,7 +6,7 @@
   const D = window.BWData;
 
   const SKY_COLORS = {
-    sunset: { bg: 0x2a1d52, fog: 0x4b2a6e, hemiTop: 0xffd3a6, hemiBot: 0x1d1747 },
+    sunset: { bg: 0x0c1328, fog: 0x162040, hemiTop: 0x8ea4d2, hemiBot: 0x132030 },
     neon: { bg: 0x0b0726, fog: 0x201050, hemiTop: 0x9b7aff, hemiBot: 0x09051a },
     sky: { bg: 0x3b82c4, fog: 0x7cb8e8, hemiTop: 0xe6f4ff, hemiBot: 0x255a8f },
     harbor: { bg: 0x1e3a6e, fog: 0x4f7bb3, hemiTop: 0xdff4ff, hemiBot: 0x152749 },
@@ -55,6 +55,13 @@
     campfireLight: null,
     chatBubbles: [],    // { sprite, targetMesh, age, maxAge }
     debris: [],         // Lego break-apart chunks
+    fireflies: [],
+    benches: [],
+    isSitting: false,
+    isFishing: false,
+    fishTimer: 0,
+    bobber: null,
+    crackleTimer: 0,
     respawnTimer: 0,
     stepTimer: 0,
     keys: {},
@@ -129,7 +136,11 @@
         if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
         const k = e.key.toLowerCase();
         if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
-        if (!this.keys[k] && (k === " " || k === "j")) this._jump();
+        if (!this.keys[k] && (k === " " || k === "j")) {
+          if (this.isSitting) { this.isSitting = false; }
+          this._jump();
+        }
+        if (!this.keys[k] && k === "e") this._interact();
         this.keys[k] = true;
         if (k === "r") this.restart();
       });
@@ -326,10 +337,11 @@
       const cam = new T.PerspectiveCamera(58, 16 / 9, 0.2, 160);
       this.camera = cam;
 
-      // lighting
-      const hemi = new T.HemisphereLight(sky.hemiTop, sky.hemiBot, 0.95);
+      // calm moody lighting in Island Hangout so the ground isn't overly bright
+      const isChill = this.mode === "hangout";
+      const hemi = new T.HemisphereLight(sky.hemiTop, sky.hemiBot, isChill ? 0.45 : 0.9);
       scene.add(hemi);
-      const sun = new T.DirectionalLight(0xffffff, 1.05);
+      const sun = new T.DirectionalLight(isChill ? 0xffe4c4 : 0xffffff, isChill ? 0.5 : 1.0);
       sun.position.set(16, 28, 18);
       sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048);
@@ -362,6 +374,13 @@
       this.campfireLight = null;
       this.chatBubbles = [];
       this.debris = [];
+      this.fireflies = [];
+      this.benches = [];
+      this.isSitting = false;
+      this.isFishing = false;
+      this.bobber = null;
+      this.fishTimer = 0;
+      this.crackleTimer = 0;
       this.respawnTimer = 0;
       this.stepTimer = 0;
 
@@ -531,66 +550,85 @@
 
     _buildHangout() {
       const T = B.T;
-      // wide shimmering ocean surrounding the island
+      // wide calm deep-ocean surrounding the island
       const ocean = new T.Mesh(
-        new T.PlaneGeometry(240, 240),
-        new T.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.22, metalness: 0.35, transparent: true, opacity: 0.88 })
+        new T.PlaneGeometry(300, 300),
+        new T.MeshStandardMaterial({ color: 0x0b4a6f, roughness: 0.25, metalness: 0.4, transparent: true, opacity: 0.92 })
       );
       ocean.rotation.x = -Math.PI / 2; ocean.position.y = -2.2;
       this.scene.add(ocean);
 
-      // HUGE 84x84 lush sunset island + sandy shore + dirt cliff
-      this._addPlat(0, -0.8, 0, 84, 1.6, 84, 0x3f9f5f);
-      this._addPlat(0, -1.85, 0, 92, 0.9, 92, 0xe8c78b);
-      this._addPlat(0, -2.9, 0, 80, 1.6, 80, 0x7a5136);
+      // 260 twinkling 3D stars overhead!
+      const starGeo = new T.BufferGeometry();
+      const starPos = new Float32Array(260 * 3);
+      for (let i = 0; i < 260; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.random() * 0.42 * Math.PI;
+        const rad = 85 + Math.random() * 30;
+        starPos[i * 3] = Math.sin(theta) * Math.cos(phi) * rad;
+        starPos[i * 3 + 1] = Math.sin(phi) * rad + 18;
+        starPos[i * 3 + 2] = Math.cos(theta) * Math.cos(phi) * rad;
+      }
+      starGeo.setAttribute("position", new T.BufferAttribute(starPos, 3));
+      const starMat = new T.PointsMaterial({ color: 0xfff8dc, size: 0.75, transparent: true, opacity: 0.9, fog: false });
+      this.scene.add(new T.Points(starGeo, starMat));
+
+      // EXPANDED 116x116 calm twilight island (darker rich grass so it never looks washed out!)
+      this._addPlat(0, -0.8, 0, 116, 1.6, 116, 0x1e5638);
+      this._addPlat(0, -1.85, 0, 126, 0.9, 126, 0x9c8256);
+      this._addPlat(0, -2.9, 0, 110, 1.6, 110, 0x4f3524);
 
       // Detailed stone-ring campfire with crossed logs + layered animated flames!
-      const stoneM = B.std(0x64748b, { roughness: 0.9 });
+      const stoneM = B.std(0x475569, { roughness: 0.92 });
       for (let i = 0; i < 10; i++) {
         const a = (i / 10) * Math.PI * 2;
         const st = new T.Mesh(new T.DodecahedronGeometry(0.42, 0), stoneM);
         st.position.set(Math.cos(a) * 1.9, 0.22, Math.sin(a) * 1.9);
         this.scene.add(st);
       }
-      const logM = B.std(0x5c3a21, { roughness: 0.95 });
+      const logM = B.std(0x4a2f1b, { roughness: 0.95 });
       const log1 = B.box(2.4, 0.32, 0.36, logM, 0, 0.22, 0); log1.rotation.y = 0.6; this.scene.add(log1);
       const log2 = B.box(2.4, 0.32, 0.36, logM, 0, 0.22, 0); log2.rotation.y = -0.7; this.scene.add(log2);
-      const flame1 = new T.Mesh(new T.ConeGeometry(0.85, 1.85, 7), B.neon(0xff5722, 1.35));
+      const flame1 = new T.Mesh(new T.ConeGeometry(0.85, 1.85, 7), B.neon(0xff5722, 1.45));
       flame1.position.set(0, 1.05, 0); this.scene.add(flame1);
-      const flame2 = new T.Mesh(new T.ConeGeometry(0.5, 1.35, 7), B.neon(0xfde047, 1.55));
+      const flame2 = new T.Mesh(new T.ConeGeometry(0.5, 1.35, 7), B.neon(0xfde047, 1.65));
       flame2.position.set(0, 0.88, 0); this.scene.add(flame2);
       this.campfireFlames = [flame1, flame2];
-      const fireLight = new T.PointLight(0xff8a3d, 2.2, 34);
+      const fireLight = new T.PointLight(0xff8a3d, 2.8, 38);
       fireLight.position.set(0, 3.0, 0); this.scene.add(fireLight);
       this.campfireLight = fireLight;
 
-      // Wooden log benches around campfire
+      // Sittable wooden log benches around campfire
+      this.benches = [];
       [[-4.4, 0], [4.4, 0], [0, -4.4], [0, 4.4]].forEach(([x, z]) => {
         const isX = Math.abs(x) > 0;
-        this._addPlat(x, 0.38, z, isX ? 1.15 : 4.2, 0.76, isX ? 4.2 : 1.15, 0x854d27);
+        this._addPlat(x, 0.38, z, isX ? 1.15 : 4.2, 0.76, isX ? 4.2 : 1.15, 0x6c3e20);
+        this.benches.push({ x, y: 0.76, z });
       });
 
-      // Wooden boardwalk pier extending out over the ocean + lanterns
-      this._addPlat(0, 0.08, 28, 7, 0.3, 22, 0xa16207);
-      const lanM = B.neon(0xfef08a, 1.3);
-      [20, 28, 36].forEach(z => {
-        [-3.1, 3.1].forEach(x => {
-          this.scene.add(B.box(0.32, 2.4, 0.32, logM, x, 1.2, z));
-          this.scene.add(B.box(0.5, 0.5, 0.5, lanM, x, 2.55, z));
+      // Longer wooden fishing pier extending out over the calm ocean + warm lanterns
+      this._addPlat(0, 0.08, 36, 7.5, 0.3, 44, 0x7c4d1f);
+      const lanM = B.neon(0xfef08a, 1.4);
+      [22, 32, 42, 52].forEach(z => {
+        [-3.3, 3.3].forEach(x => {
+          this.scene.add(B.box(0.32, 2.5, 0.32, logM, x, 1.25, z));
+          this.scene.add(B.box(0.5, 0.5, 0.5, lanM, x, 2.65, z));
         });
       });
+      const pierLight = new T.PointLight(0xfde047, 1.4, 24);
+      pierLight.position.set(0, 3.5, 50); this.scene.add(pierLight);
 
       // Multi-level Lookout Tower
-      this._addPlat(-18, 2.2, -16, 7, 0.7, 7, 0xb57c4a);
-      this._addPlat(-18, 5.4, -16, 7, 0.7, 7, 0xd49a6a);
-      this._addPlat(-18, 8.6, -16, 7.5, 0.7, 7.5, 0xf59e0b);
-      this._addPlat(-12.5, 0.4, -16, 3.6, 0.6, 3.6, 0x34d399, { bounce: true });
+      this._addPlat(-22, 2.2, -18, 7, 0.7, 7, 0x8a5a3c);
+      this._addPlat(-22, 5.4, -18, 7, 0.7, 7, 0xa16d47);
+      this._addPlat(-22, 8.6, -18, 7.5, 0.7, 7.5, 0xd97706);
+      this._addPlat(-16.5, 0.4, -18, 3.6, 0.6, 3.6, 0x10b981, { bounce: true });
 
       // Layered oak & pine trees around the wide island
-      const trunkM = B.std(0x6b4423, { roughness: 0.92 });
-      const leaf1 = B.std(0x16a34a, { roughness: 0.8 });
-      const leaf2 = B.std(0x22c55e, { roughness: 0.8 });
-      [[18, -18], [26, -10], [22, 16], [-24, 14], [-28, 4], [14, -26], [-10, -28], [28, 2], [-26, -24], [16, 26]].forEach(([x, z], idx) => {
+      const trunkM = B.std(0x4f321b, { roughness: 0.94 });
+      const leaf1 = B.std(0x14532d, { roughness: 0.86 });
+      const leaf2 = B.std(0x166534, { roughness: 0.85 });
+      [[18, -18], [28, -10], [24, 18], [-28, 14], [-34, 4], [14, -30], [-10, -34], [32, 2], [-30, -28], [18, 26], [40, -22], [-38, 26]].forEach(([x, z], idx) => {
         this.scene.add(B.box(1.15, 4.2, 1.15, trunkM, x, 2.1, z));
         if (idx % 2 === 0) {
           this.scene.add(B.box(4.6, 2.2, 4.6, leaf1, x, 4.6, z));
@@ -603,16 +641,76 @@
         }
       });
 
-      // Decorative rocks & bushes
-      [[-8, 12], [9, 10], [-14, 2], [11, -7]].forEach(([x, z]) => {
+      // Decorative rocks
+      [[-8, 12], [9, 10], [-14, 2], [11, -7], [22, -4], [-18, 24]].forEach(([x, z]) => {
         const rk = new T.Mesh(new T.DodecahedronGeometry(1.1, 0), stoneM);
         rk.position.set(x, 0.55, z); this.scene.add(rk);
       });
+
+      // 36 glowing drifting fireflies around the island!
+      this.fireflies = [];
+      const ffMat = new T.MeshBasicMaterial({ color: 0xfef08a, fog: false });
+      const ffGeo = new T.SphereGeometry(0.11, 6, 6);
+      for (let i = 0; i < 36; i++) {
+        const m = new T.Mesh(ffGeo, ffMat);
+        const bx = (Math.random() - 0.5) * 68;
+        const bz = (Math.random() - 0.5) * 68;
+        const by = 1.0 + Math.random() * 4.5;
+        m.position.set(bx, by, bz);
+        this.scene.add(m);
+        this.fireflies.push({ m, bx, by, bz, ph: Math.random() * Math.PI * 2, spd: 0.6 + Math.random() * 0.9 });
+      }
 
       // spawn safely above ground so frame-1 gravity lands cleanly
       this.px = 0; this.py = 1.2; this.pz = 10;
       this.spawnPos = { x: 0, y: 1.2, z: 10 };
       this.camYaw = 0; this.camPitch = 0.34; this.camDist = 12;
+    },
+
+    _interact() {
+      if (this.mode !== "hangout") return;
+      if (this.isSitting) {
+        this.isSitting = false;
+        window.App.toast("Stood up.", "info");
+        return;
+      }
+      if (this.isFishing) {
+        if (this.fishTimer <= 0) {
+          // Catch fish!
+          const bonus = 15 + Math.floor(Math.random() * 25);
+          Store.state.coins += bonus;
+          Store.state.coinsEarned = (Store.state.coinsEarned || 0) + bonus;
+          if (Math.random() < 0.25) Store.state.gems += 1;
+          Store.save();
+          if (window.BWAudio) window.BWAudio.playCatch();
+          window.App.toast(`Caught a fish! +${bonus} coins!`, "success", "trophy");
+        }
+        if (this.bobber) { this.scene.remove(this.bobber); this.bobber = null; }
+        this.isFishing = false;
+        return;
+      }
+      // Check near a campfire bench to sit
+      for (const b of (this.benches || [])) {
+        if (Math.hypot(this.px - b.x, this.pz - b.z) < 2.6) {
+          this.isSitting = true;
+          this.px = b.x; this.py = b.y; this.pz = b.z;
+          this.vx = this.vy = this.vz = 0;
+          this.facingYaw = Math.atan2(-b.x, -b.z);
+          window.App.toast("Sitting by the campfire (Press E or Space to stand).", "info");
+          return;
+        }
+      }
+      // Check near the wooden fishing pier over the ocean
+      if (this.pz > 38 && Math.abs(this.px) < 4.5) {
+        this.isFishing = true;
+        this.fishTimer = 3.2 + Math.random() * 2.5;
+        const bob = new B.T.Mesh(new B.T.SphereGeometry(0.26, 10, 8), B.neon(0xef4444, 1.0));
+        bob.position.set(this.px, -2.05, this.pz + 5.5);
+        this.scene.add(bob);
+        this.bobber = bob;
+        if (window.BWAudio) window.BWAudio.playSplash();
+        window.App.toast("Fishing line cast! Wait for a bite...", "info");
+      }
     },
 
     _buildParkour() {
@@ -743,6 +841,7 @@
       const mlen = Math.hypot(mx, mz);
       const moving = mlen > 0.05;
       if (moving) {
+        if (this.isSitting) this.isSitting = false;
         mx /= mlen; mz /= mlen;
         // crisp Roblox-style acceleration (zero icy sliding!)
         this.vx = mx * baseSpd;
@@ -846,6 +945,46 @@
         }
       }
 
+      // animate glowing fireflies, calm campfire crackle, fishing bobber & prompt pill!
+      if (this.fireflies && this.fireflies.length) {
+        this.fireflies.forEach(f => {
+          f.m.position.x = f.bx + Math.sin(this.elapsed * f.spd + f.ph) * 1.4;
+          f.m.position.y = f.by + Math.cos(this.elapsed * f.spd * 1.2 + f.ph) * 0.7;
+          f.m.position.z = f.bz + Math.cos(this.elapsed * f.spd * 0.9 + f.ph) * 1.4;
+        });
+      }
+      if (this.mode === "hangout" && Math.hypot(this.px, this.pz) < 26) {
+        this.crackleTimer += dt;
+        if (this.crackleTimer > 0.25 + Math.random() * 0.45) {
+          this.crackleTimer = 0;
+          if (window.BWAudio) window.BWAudio.playCracklePop();
+        }
+      }
+      if (this.isFishing && this.bobber) {
+        if (this.fishTimer > 0) {
+          this.fishTimer -= dt;
+          this.bobber.position.y = -2.05 + Math.sin(this.elapsed * 3) * 0.08;
+          if (this.fishTimer <= 0) {
+            if (window.BWAudio) window.BWAudio.playSplash();
+            window.App.toast("A fish is biting! Press E to reel in!", "gold", "trophy");
+          }
+        } else {
+          this.bobber.position.y = -2.05 + Math.sin(this.elapsed * 18) * 0.25;
+        }
+      }
+      const promptEl = document.getElementById("igInteractPrompt");
+      if (promptEl) {
+        let pText = "";
+        if (this.mode === "hangout") {
+          if (this.isSitting) pText = "Press E or Space to stand up";
+          else if (this.isFishing) pText = this.fishTimer <= 0 ? "Press E to reel in fish!" : "Waiting for a bite... (E to cancel)";
+          else if (this.pz > 38 && Math.abs(this.px) < 4.5) pText = "Press E to Fish";
+          else if ((this.benches || []).some(b => Math.hypot(this.px - b.x, this.pz - b.z) < 2.6)) pText = "Press E to Sit";
+        }
+        promptEl.hidden = !pText;
+        if (pText) promptEl.textContent = pText;
+      }
+
       // bounds for simulator / tycoon
       if (this.mode === "simulator") {
         this.px = clamp(this.px, -16, 16);
@@ -863,7 +1002,7 @@
         if (this.py < 0) { this.py = 0; this.vy = 0; this.onGround = true; this.jumps = 1; }
         this._updateTycoon3D(dt);
       } else if (this.mode === "hangout" || this.mode === "arena") {
-        const lim = this.mode === "hangout" ? 41 : 20;
+        const lim = this.mode === "hangout" ? 56 : 20;
         this.px = clamp(this.px, -lim, lim);
         this.pz = clamp(this.pz, -lim, lim);
         if (this.py < 0) { this.py = 0; this.vy = 0; this.onGround = true; this.jumps = 1; }

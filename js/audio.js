@@ -112,6 +112,31 @@
     },
     playChat() {
       tone(660, 0.07, "sine", 0.1, 780);
+    },
+    playSplash() {
+      tone(220, 0.18, "sine", 0.16, 95);
+      setTimeout(() => tone(380, 0.12, "triangle", 0.1, 140), 40);
+    },
+    playCatch() {
+      tone(523, 0.1, "triangle", 0.18);
+      setTimeout(() => tone(659, 0.12, "triangle", 0.18), 75);
+      setTimeout(() => tone(784, 0.22, "sine", 0.2), 150);
+    },
+    playCracklePop() {
+      const c = ensureCtx();
+      if (!c || !masterGain) return;
+      if (typeof window.BW_VOLUME === "number" && window.BW_VOLUME <= 0.01) return;
+      updateVolume();
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(1400 + Math.random() * 1800, c.currentTime);
+      g.gain.setValueAtTime(0.025 + Math.random() * 0.025, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0005, c.currentTime + 0.035);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start();
+      osc.stop(c.currentTime + 0.04);
     }
   };
 })();
