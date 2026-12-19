@@ -155,14 +155,31 @@
         if (!friends.length) {
           crewEl.innerHTML = `<div class="muted" style="font-size:13px;padding:8px 4px">You have 0 friends yet. Create another account or enter a username above to add a friend!</div>`;
         } else {
-          crewEl.innerHTML = friends.map(f => `<div class="crew-card" title="${f.username}">
-            <span class="crew-av-wrap"><span data-friend-av="${f.username}"></span><i class="crew-dot online"></i></span>
-            <span class="crew-name">${f.username}</span>
-            <button class="gc-mini-btn" data-rmfriend="${f.username}" style="margin-top:2px;font-size:10px;padding:2px 6px">Remove</button>
-          </div>`).join("");
+          crewEl.innerHTML = friends.map(f => {
+            const live = window.Multiplayer ? window.Multiplayer.getOnlineStatus(f.username) : null;
+            const inGame = live && live.game;
+            const dotCls = inGame ? "ingame" : (live ? "online" : "");
+            const statusText = inGame ? `Playing ${live.gameTitle || live.game}` : (live ? "Online" : "Offline");
+            return `<div class="crew-card" title="${f.username} — ${statusText}">
+              <span class="crew-av-wrap"><span data-friend-av="${f.username}"></span><i class="crew-dot ${dotCls}"></i></span>
+              <span class="crew-name">${f.username}</span>
+              <span class="crew-status${inGame ? " ingame" : ""}">${statusText}</span>
+              <div style="display:flex;gap:4px;margin-top:2px">
+                ${inGame ? `<button class="gc-mini-btn" data-joinfriend="${live.game}" style="font-size:10px;padding:2px 6px;background:rgba(16,185,129,.25);border-color:rgba(16,185,129,.55);color:#6ee7b7">Join</button>` : ""}
+                <button class="gc-mini-btn" data-rmfriend="${f.username}" style="font-size:10px;padding:2px 6px">×</button>
+              </div>
+            </div>`;
+          }).join("");
           crewEl.querySelectorAll("[data-friend-av]").forEach(slot => {
             const rec = friends.find(x => x.username === slot.dataset.friendAv);
             if (rec && window.Avatar) Avatar.render(slot, Avatar.lookFor(rec.equipped || {}));
+          });
+          crewEl.querySelectorAll("[data-joinfriend]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const g = btn.dataset.joinfriend;
+              if (g.startsWith("custom_")) window.GamesHub.open("custom", g.slice(7));
+              else window.GamesHub.open(g);
+            });
           });
           crewEl.querySelectorAll("[data-rmfriend]").forEach(btn => {
             btn.addEventListener("click", async () => {
@@ -413,6 +430,7 @@
       this.view = "home";
       if (greeting) setTimeout(() => { if (Store.current) this.toast(greeting, "success", "sparkles"); }, 380);
       this.refreshAll();
+      if (window.Multiplayer) window.Multiplayer.connectLobby();
       this.go("home");
       window.Rewards.startTicker();
       if (!this._welcomeShown && Store.state && window.Rewards.status().canClaim) {
@@ -437,6 +455,7 @@
     },
 
     logout() {
+      if (window.Multiplayer) { window.Multiplayer.leaveRoom(); window.Multiplayer.disconnectLobby(); }
       Store.logout();
       window.Game.onLeave(true);
       this._welcomeShown = false;
@@ -507,6 +526,9 @@
       window.addEventListener("bw:games", () => {
         if (Store.current) this.renderHomePlatform();
       });
+      window.addEventListener("bw:presence", () => {
+        if (Store.current && this.view === "home") this.renderHomePlatform();
+      });
 
       // search & genre pills
       const search = document.getElementById("hubSearch");
@@ -568,6 +590,7 @@
           document.getElementById("authScreen").classList.add("hidden");
           document.getElementById("appShell").classList.remove("hidden");
           this.refreshAll();
+          if (window.Multiplayer) window.Multiplayer.connectLobby();
           window.Rewards.startTicker();
           this.toast(`Welcome back, ${restored.username}!`, "info", "sparkles");
         } else {

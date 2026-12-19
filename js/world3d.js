@@ -49,6 +49,7 @@
     goalObj: null,
     lavaObj: null,
     magnetRing: null,
+    remotePlayers: {},  // id -> { mesh, x, y, z, yaw, moving, grounded, eqKey }
     keys: {},
     won: false,
     timer: 0,
@@ -149,8 +150,13 @@
       this.goalObj = null;
       this.lavaObj = null;
       this.magnetRing = null;
+      this.remotePlayers = {};
 
       this._buildScene();
+      if (window.Multiplayer) {
+        const roomKey = mode === "custom" && meta && meta.id ? `custom_${meta.id}` : mode;
+        window.Multiplayer.joinRoom(roomKey, (meta && meta.title) || mode);
+      }
       this.lastTs = performance.now();
       this._loop();
       return true;
@@ -159,8 +165,75 @@
     stop() {
       this.active = false;
       if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
+      if (window.Multiplayer) window.Multiplayer.leaveRoom();
+      this.remotePlayers = {};
       this.keys = {};
       this.dragging = false;
+    },
+
+    _makeNameSprite(name) {
+      const T = B.T;
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 64;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "rgba(10, 14, 34, 0.72)";
+      ctx.beginPath();
+      ctx.roundRect(12, 10, 232, 44, 14);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(79, 227, 224, 0.7)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 24px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(name || "Player").slice(0, 16), 128, 33);
+      const tex = new T.CanvasTexture(c);
+      const mat = new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sp = new T.Sprite(mat);
+      sp.scale.set(2.4, 0.6, 1);
+      sp.position.set(0, 2.55, 0);
+      return sp;
+    },
+
+    _syncRemotePlayers(dt) {
+      if (!window.Multiplayer || !this.scene) return;
+      const peers = window.Multiplayer.peers || {};
+      const activeIds = new Set(Object.keys(peers));
+
+      // remove players who left
+      Object.keys(this.remotePlayers).forEach(id => {
+        if (!activeIds.has(id)) {
+          const rp = this.remotePlayers[id];
+          if (rp && rp.mesh) B.disposeObject(rp.mesh);
+          delete this.remotePlayers[id];
+        }
+      });
+
+      // add or smoothly update remote players
+      Object.values(peers).forEach(p => {
+        if (!p || !p.id) return;
+        let rp = this.remotePlayers[p.id];
+        const eqKey = JSON.stringify(p.equipped || {});
+        if (!rp || rp.eqKey !== eqKey) {
+          if (rp && rp.mesh) B.disposeObject(rp.mesh);
+          const look = window.Avatar ? Avatar.lookFor(p.equipped || {}) : D.DEFAULT_LOOK;
+          const mesh = B.buildCharacter(look, { noShadow: true });
+          mesh.add(this._makeNameSprite(p.username));
+          mesh.position.set(p.x || 0, p.y || 1, p.z || 0);
+          this.scene.add(mesh);
+          rp = { mesh, eqKey, x: p.x || 0, y: p.y || 1, z: p.z || 0, yaw: p.yaw || 0 };
+          this.remotePlayers[p.id] = rp;
+        }
+        const k = Math.min(1, dt * 11);
+        rp.x += ((p.x || 0) - rp.x) * k;
+        rp.y += ((p.y || 1) - rp.y) * k;
+        rp.z += ((p.z || 0) - rp.z) * k;
+        rp.yaw += ((p.yaw || 0) - rp.yaw) * k;
+        rp.mesh.position.set(rp.x, rp.y, rp.z);
+        rp.mesh.rotation.y = rp.yaw;
+        B.animateCharacter(rp.mesh, { time: this.elapsed, dt, moving: !!p.moving, grounded: p.grounded !== false, speed: p.moving ? 8 : 0 });
+      });
     },
 
     restart() {
@@ -489,9 +562,21 @@
       this.player.rotation.y = this.facingYaw;
       B.animateCharacter(this.player, { time: this.elapsed, dt, moving, grounded: this.onGround, speed: Math.hypot(this.vx, this.vz) });
 
+      // broadcast position + sync live remote players!
+      if (window.Multiplayer) {
+        window.Multiplayer.sendPosition({ x: this.px, y: this.py, z: this.pz, yaw: this.facingYaw, moving, grounded: this.onGround });
+      }
+      this._syncRemotePlayers(dt);
+
       // update HUD stats
       const s1 = document.getElementById("phStat1");
       const s2 = document.getElementById("phStat2");
+      const s3 = document.getElementById("phStat3");
+      if (window.Multiplayer && s3) {
+        const cnt = window.Multiplayer.peerCount();
+        document.getElementById("phStat3Label").textContent = "SERVER";
+        s3.textContent = `${cnt} online`;
+      }
       if (this.mode === "obby" || this.mode === "custom") {
         if (s1) s1.textContent = this.timer.toFixed(1) + "s";
         if (s2) s2.textContent = `${this.collected}/${this.pickups.length}`;
