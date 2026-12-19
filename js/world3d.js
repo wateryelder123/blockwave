@@ -54,6 +54,9 @@
     campfireFlames: [],
     campfireLight: null,
     chatBubbles: [],    // { sprite, targetMesh, age, maxAge }
+    debris: [],         // Lego break-apart chunks
+    respawnTimer: 0,
+    stepTimer: 0,
     keys: {},
     won: false,
     timer: 0,
@@ -82,6 +85,7 @@
           if (!this.active) return;
           const d = e.detail || {};
           this.showChatBubble(d.username, d.text, !!d.isSelf);
+          if (window.BWAudio && !d.isSelf) window.BWAudio.playChat();
         });
       }
       return true;
@@ -175,10 +179,16 @@
     _jump() {
       const dev = (Store.state && Store.state.devFlags) || {};
       const jp = (this.meta && Number(this.meta.jumpPower)) || 1;
+      if (this.respawnTimer > 0) return;
       if (this.onGround || this.jumps > 0 || dev.infiniteJump) {
+        const isFirst = this.onGround;
         this.vy = 11.4 * jp;
         if (!this.onGround && !dev.infiniteJump) this.jumps--;
         this.onGround = false;
+        if (window.BWAudio) {
+          if (isFirst) window.BWAudio.playJump();
+          else window.BWAudio.playDoubleJump();
+        }
       }
     },
 
@@ -351,6 +361,9 @@
       this.campfireFlames = [];
       this.campfireLight = null;
       this.chatBubbles = [];
+      this.debris = [];
+      this.respawnTimer = 0;
+      this.stepTimer = 0;
 
       // player 3D character using equipped look!
       const look = window.Avatar ? Avatar.lookFor(Store.state ? Store.state.equipped : {}) : D.DEFAULT_LOOK;
@@ -677,6 +690,40 @@
     },
 
     _update(dt) {
+      // update Lego break-apart debris
+      if (this.debris && this.debris.length) {
+        for (let i = this.debris.length - 1; i >= 0; i--) {
+          const d = this.debris[i];
+          d.age += dt;
+          d.vy -= 24 * dt;
+          d.mesh.position.x += d.vx * dt;
+          d.mesh.position.y += d.vy * dt;
+          d.mesh.position.z += d.vz * dt;
+          d.mesh.rotation.x += d.rx * dt;
+          d.mesh.rotation.y += d.ry * dt;
+          if (d.mesh.position.y < 0.15) {
+            d.mesh.position.y = 0.15;
+            d.vy = Math.abs(d.vy) * 0.35;
+            d.vx *= 0.78; d.vz *= 0.78;
+          }
+          if (d.age > 1.35) {
+            this.scene.remove(d.mesh);
+            d.mesh.geometry.dispose();
+            d.mesh.material.dispose();
+            this.debris.splice(i, 1);
+          }
+        }
+      }
+      if (this.respawnTimer > 0) {
+        this.respawnTimer -= dt;
+        if (this.respawnTimer <= 0) {
+          this.px = this.spawnPos.x; this.py = this.spawnPos.y; this.pz = this.spawnPos.z;
+          this.vx = this.vy = this.vz = 0;
+          if (this.player) this.player.visible = true;
+        }
+        return;
+      }
+
       if (!this.won) this.timer += dt;
       const dev = (Store.state && Store.state.devFlags) || {};
       const simUps = (Store.state && Store.state.simUpgrades) || {};
@@ -709,6 +756,17 @@
         // instant crisp stop — no sliding!
         this.vx = 0;
         this.vz = 0;
+      }
+
+      // footstep SFX while running on ground
+      if (moving && this.onGround) {
+        this.stepTimer += dt;
+        if (this.stepTimer >= 0.28) {
+          this.stepTimer = 0;
+          if (window.BWAudio) window.BWAudio.playStep();
+        }
+      } else {
+        this.stepTimer = 0.18;
       }
 
       // moving platforms
@@ -744,6 +802,7 @@
             if (p.bounce) {
               this.vy = 16.5 * (Number(this.meta.jumpPower) || 1);
               this.jumps = 1;
+              if (window.BWAudio) window.BWAudio.playBounce();
             } else {
               this.vy = 0;
               this.onGround = true;
@@ -891,8 +950,8 @@
         if (d < magnet * 0.68) {
           this.scene.remove(p.mesh);
           this.pickups.splice(i, 1);
-          if (p.isGem) Store.state.gems += 1;
-          else { Store.state.coins += val; Store.state.coinsEarned = (Store.state.coinsEarned || 0) + val; this.runCoins += val; }
+          if (p.isGem) { Store.state.gems += 1; if (window.BWAudio) window.BWAudio.playGem(); }
+          else { Store.state.coins += val; Store.state.coinsEarned = (Store.state.coinsEarned || 0) + val; this.runCoins += val; if (window.BWAudio) window.BWAudio.playCoin(); }
           gotAny = true;
         }
       }
@@ -915,8 +974,8 @@
           p.got = true;
           this.scene.remove(p.mesh);
           this.collected++;
-          if (p.isGem) Store.state.gems += 1;
-          else { Store.state.coins += 5; this.runCoins += 5; }
+          if (p.isGem) { Store.state.gems += 1; if (window.BWAudio) window.BWAudio.playGem(); }
+          else { Store.state.coins += 5; this.runCoins += 5; if (window.BWAudio) window.BWAudio.playCoin(); }
           gotAny = true;
         }
       }
@@ -968,9 +1027,44 @@
     },
 
     _respawn() {
-      this.px = this.spawnPos.x; this.py = this.spawnPos.y; this.pz = this.spawnPos.z;
+      if (this.respawnTimer > 0) return;
+      // Explode character into tumbling Lego-like chunks!
+      if (this.scene && this.player) {
+        const T = B.T;
+        const look = window.Avatar ? Avatar.lookFor(Store.state ? Store.state.equipped : {}) : D.DEFAULT_LOOK;
+        const colors = [
+          (look.shirt && look.shirt.color) || "#3b82f6",
+          look.skin || "#f2c3a2",
+          look.pants || "#1d2440",
+          look.shoes || "#eef2ff",
+          (look.hat && look.hat.color) || "#0ea5e9"
+        ];
+        for (let i = 0; i < 14; i++) {
+          const sz = 0.22 + Math.random() * 0.24;
+          const m = new T.Mesh(
+            new T.BoxGeometry(sz, sz * (0.7 + Math.random() * 0.8), sz),
+            B.std(colors[i % colors.length], { roughness: 0.6 })
+          );
+          m.position.set(this.px + (Math.random() - 0.5) * 0.6, this.py + 0.5 + Math.random() * 1.4, this.pz + (Math.random() - 0.5) * 0.6);
+          this.scene.add(m);
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 2.5 + Math.random() * 4.5;
+          this.debris.push({
+            mesh: m,
+            vx: Math.cos(ang) * spd,
+            vy: 4.5 + Math.random() * 5.5,
+            vz: Math.sin(ang) * spd,
+            rx: (Math.random() - 0.5) * 14,
+            ry: (Math.random() - 0.5) * 14,
+            age: 0
+          });
+        }
+        this.player.visible = false;
+      }
+      if (window.BWAudio) window.BWAudio.playOofBreak();
+      this.respawnTimer = 0.9;
       this.vx = this.vy = this.vz = 0;
-      window.App.toast("Respawned!", "info");
+      window.App.toast("Oof! Respawning...", "info");
     },
 
     _win() {

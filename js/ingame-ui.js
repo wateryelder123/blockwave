@@ -129,6 +129,7 @@
         window.World3D.showNametags = this.settings.nametags !== false;
       }
       window.BW_VOLUME = (Number(this.settings.volume) || 0) / 100;
+      if (window.BWAudio) window.BWAudio.updateVolume();
     },
 
     togglePlayerlist(force) {
@@ -169,15 +170,25 @@
       }
       players.sort((a, b) => b.score - a.score);
 
-      const rows = players.map(p => `<div class="ig-pl-row${p.isSelf ? " self" : ""}">
-        <span class="ig-pl-name"><i class="crew-dot online" style="position:static;width:8px;height:8px;border:0"></i>${esc(p.username)}</span>
+      const rows = players.map(p => `<div class="ig-pl-row${p.isSelf ? " self" : ""}" ${p.isSelf ? "" : `data-plfriend="${esc(p.username)}" style="cursor:pointer" title="Click to send friend request to ${esc(p.username)}"`}>
+        <span class="ig-pl-name"><i class="crew-dot online" style="position:static;width:8px;height:8px;border:0"></i>${esc(p.username)}${p.isSelf ? "" : ' <small style="opacity:.6;font-size:10px">+Add</small>'}</span>
         <span class="ig-pl-score">${p.score.toLocaleString()}</span>
       </div>`).join("");
 
-      const box1 = document.getElementById("igPlayerlistBody");
-      const box2 = document.getElementById("igEscPlayers");
-      if (box1) box1.innerHTML = rows || `<div class="muted" style="font-size:12px">Just you!</div>`;
-      if (box2) box2.innerHTML = rows || `<div class="muted" style="font-size:12px">Just you!</div>`;
+      const bindAdd = (el) => {
+        if (!el) return;
+        el.innerHTML = rows || `<div class="muted" style="font-size:12px">Just you!</div>`;
+        el.querySelectorAll("[data-plfriend]").forEach(row => {
+          row.addEventListener("click", async () => {
+            const target = row.dataset.plfriend;
+            const res = await Store.sendFriendRequest(target);
+            if (res.ok) window.App.toast(`Friend request sent to ${res.username}!`, "success", "users");
+            else window.App.toast(res.message, "info");
+          });
+        });
+      };
+      bindAdd(document.getElementById("igPlayerlistBody"));
+      bindAdd(document.getElementById("igEscPlayers"));
     }
   };
 

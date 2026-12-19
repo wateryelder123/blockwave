@@ -1,0 +1,117 @@
+/* Blockwave procedural Web Audio engine: ambient music + SFX (respects window.BW_VOLUME). */
+(function () {
+  "use strict";
+
+  let ctx = null;
+  let masterGain = null;
+  let musicTimer = null;
+  let stepFlip = false;
+  let unlocked = false;
+
+  function ensureCtx() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      masterGain = ctx.createGain();
+      masterGain.gain.value = (typeof window.BW_VOLUME === "number" ? window.BW_VOLUME : 0.7) * 0.45;
+      masterGain.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    return ctx;
+  }
+
+  function updateVolume() {
+    if (masterGain && ctx) {
+      const v = (typeof window.BW_VOLUME === "number" ? window.BW_VOLUME : 0.7);
+      masterGain.gain.setTargetAtTime(Math.max(0, Math.min(1, v)) * 0.45, ctx.currentTime, 0.05);
+    }
+  }
+
+  function tone(freq, dur, type, vol, slideTo) {
+    const c = ensureCtx();
+    if (!c || !masterGain) return;
+    updateVolume();
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, c.currentTime);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), c.currentTime + dur);
+    g.gain.setValueAtTime(vol || 0.18, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start();
+    osc.stop(c.currentTime + dur + 0.02);
+  }
+
+  const CHORDS = [
+    [261.63, 329.63, 392.00], // C
+    [220.00, 261.63, 329.63], // Am
+    [174.61, 220.00, 261.63], // F
+    [196.00, 246.94, 293.66]  // G
+  ];
+  let chordIdx = 0;
+
+  function startAmbience() {
+    if (musicTimer) return;
+    const playBar = () => {
+      if (!unlocked || (typeof window.BW_VOLUME === "number" && window.BW_VOLUME <= 0.01)) return;
+      if (!window.App || window.App.view !== "play") return;
+      const chord = CHORDS[chordIdx % CHORDS.length];
+      chordIdx++;
+      chord.forEach((f, i) => {
+        setTimeout(() => tone(f * 0.5, 1.8, "sine", 0.032), i * 80);
+      });
+      // soft arpeggio note
+      setTimeout(() => tone(chord[2], 0.45, "triangle", 0.025), 550);
+    };
+    playBar();
+    musicTimer = setInterval(playBar, 2400);
+  }
+
+  function unlock() {
+    if (unlocked) return;
+    unlocked = true;
+    ensureCtx();
+    startAmbience();
+  }
+  window.addEventListener("pointerdown", unlock, { passive: true });
+  window.addEventListener("keydown", unlock, { passive: true });
+
+  window.BWAudio = {
+    updateVolume,
+    startAmbience,
+    playStep() {
+      stepFlip = !stepFlip;
+      tone(stepFlip ? 115 : 98, 0.06, "triangle", 0.12, 55);
+    },
+    playJump() {
+      tone(240, 0.14, "sine", 0.18, 490);
+    },
+    playDoubleJump() {
+      tone(380, 0.16, "triangle", 0.18, 760);
+    },
+    playBounce() {
+      tone(180, 0.28, "sine", 0.24, 680);
+    },
+    playCoin() {
+      tone(880, 0.09, "sine", 0.16);
+      setTimeout(() => tone(1174, 0.16, "sine", 0.14), 60);
+    },
+    playGem() {
+      tone(988, 0.1, "triangle", 0.16);
+      setTimeout(() => tone(1318, 0.12, "triangle", 0.16), 60);
+      setTimeout(() => tone(1568, 0.2, "sine", 0.16), 120);
+    },
+    playOofBreak() {
+      // Lego-piece crumble clatter!
+      [340, 260, 190, 140, 220].forEach((f, i) => {
+        setTimeout(() => tone(f + Math.random() * 60, 0.11, "square", 0.12, 60), i * 38);
+      });
+    },
+    playChat() {
+      tone(660, 0.07, "sine", 0.1, 780);
+    }
+  };
+})();
