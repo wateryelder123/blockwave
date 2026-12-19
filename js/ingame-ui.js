@@ -170,10 +170,19 @@
       }
       players.sort((a, b) => b.score - a.score);
 
-      const rows = players.map(p => `<div class="ig-pl-row${p.isSelf ? " self" : ""}" ${p.isSelf ? "" : `data-plfriend="${esc(p.username)}" style="cursor:pointer" title="Click to send friend request to ${esc(p.username)}"`}>
-        <span class="ig-pl-name"><i class="crew-dot online" style="position:static;width:8px;height:8px;border:0"></i>${esc(p.username)}${p.isSelf ? "" : ' <small style="opacity:.6;font-size:10px">+Add</small>'}</span>
-        <span class="ig-pl-score">${p.score.toLocaleString()}</span>
-      </div>`).join("");
+      const friendSet = new Set(
+        ((window.Store && Store.getFriendRecords) ? Store.getFriendRecords() : [])
+          .map(f => String(f.username || "").toLowerCase())
+      );
+
+      const rows = players.map(p => {
+        const isFriend = !p.isSelf && friendSet.has(String(p.username || "").toLowerCase());
+        const canAdd = !p.isSelf && !isFriend;
+        return `<div class="ig-pl-row${p.isSelf ? " self" : ""}" ${canAdd ? `data-plfriend="${esc(p.username)}" style="cursor:pointer" title="Click to send friend request to ${esc(p.username)}"` : ""}>
+          <span class="ig-pl-name"><i class="crew-dot online" style="position:static;width:8px;height:8px;border:0"></i>${esc(p.username)}${canAdd ? ' <small style="opacity:.6;font-size:10px">+Add</small>' : (isFriend ? ' <small style="color:#5ce0a5;font-size:10px">Friend</small>' : "")}</span>
+          <span class="ig-pl-score">${p.score.toLocaleString()}</span>
+        </div>`;
+      }).join("");
 
       const bindAdd = (el) => {
         if (!el) return;
