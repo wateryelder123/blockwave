@@ -98,6 +98,14 @@
           this.showChatBubble(d.username, d.text, !!d.isSelf);
           if (window.BWAudio && !d.isSelf) window.BWAudio.playChat();
         });
+        window.addEventListener("bw:fishcaught", (e) => {
+          if (!this.active || !this.scene) return;
+          const d = e.detail || {};
+          const rp = this.remotePlayers && this.remotePlayers[d.id];
+          if (!rp) return;
+          this._spawnJumpingFish(d.color || 0x38bdf8, d.x || rp.x, d.y || -1.8, (d.z || rp.z) + 5, rp.mesh);
+          window.App.toast(`${d.username || "A player"} caught a ${d.name || "fish"}!`, "info");
+        });
       }
       return true;
     },
@@ -283,6 +291,36 @@
       return sp;
     },
 
+    _spawnJumpingFish(color, sx, sy, sz, targetMesh) {
+      const T = B.T;
+      const fg = new T.Group();
+      fg.add(B.box(0.55, 0.34, 0.2, B.neon(color, 0.65), 0, 0, 0));
+      const tail = new T.Mesh(new T.ConeGeometry(0.24, 0.36, 4), B.neon(color, 0.55));
+      tail.rotation.z = Math.PI / 2; tail.position.set(-0.38, 0, 0); fg.add(tail);
+      fg.position.set(sx, sy, sz);
+      this.scene.add(fg);
+      if (!this._jumpingFish) this._jumpingFish = [];
+      this._jumpingFish.push({ mesh: fg, age: 0, sx, sy, sz, targetMesh });
+    },
+
+    _makeRemoteRod() {
+      const T = B.T;
+      const g = new T.Group();
+      const pole = B.cyl(0.025, 0.045, 3.2, 8, B.std(0x8a5a3c, { roughness: 0.8 }), 0.35, 1.6, 1.1);
+      pole.rotation.x = 0.72;
+      g.add(pole);
+      const bob = new T.Mesh(new T.SphereGeometry(0.22, 8, 8), B.neon(0xef4444, 1.0));
+      bob.position.set(0.35, -2.0, 5.8);
+      g.add(bob);
+      const lGeo = new T.BufferGeometry().setFromPoints([
+        new T.Vector3(0.35, 2.5, 2.1),
+        new T.Vector3(0.35, -2.0, 5.8)
+      ]);
+      const line = new T.Line(lGeo, new T.LineBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.75 }));
+      g.add(line);
+      return g;
+    },
+
     _syncRemotePlayers(dt) {
       if (!window.Multiplayer || !this.scene) return;
       const peers = window.Multiplayer.peers || {};
@@ -324,6 +362,16 @@
         rp.mesh.rotation.y = rp.yaw;
         const nameSp = rp.mesh.children.find(c => c.isSprite);
         if (nameSp) nameSp.visible = this.showNametags !== false;
+        // Show/hide live 3D fishing rod + line + bobber on remote players!
+        if (p.fishing) {
+          if (!rp.rod) {
+            rp.rod = this._makeRemoteRod();
+            rp.mesh.add(rp.rod);
+          }
+          rp.rod.visible = true;
+        } else if (rp.rod) {
+          rp.rod.visible = false;
+        }
         B.animateCharacter(rp.mesh, { time: this.elapsed, dt, moving: !!p.moving, grounded: p.grounded !== false, speed: p.moving ? 8 : 0, sitting: !!p.sitting, sitPose: p.sitPose || 0, fishing: !!p.fishing });
       });
     },
@@ -705,16 +753,14 @@
           if (window.BWAudio) window.BWAudio.playCatch();
           window.App.toast(`Caught a ${caught.name}! (+${bonus} coins)`, "success", "trophy");
 
-          // Spawn jumping 3D fish sprite/model!
-          const T = B.T;
-          const fg = new T.Group();
-          fg.add(B.box(0.55, 0.34, 0.2, B.neon(caught.color, 0.6), 0, 0, 0));
-          const tail = new T.Mesh(new T.ConeGeometry(0.24, 0.36, 4), B.neon(caught.color, 0.5));
-          tail.rotation.z = Math.PI / 2; tail.position.set(-0.38, 0, 0); fg.add(tail);
-          const startPos = this.bobber ? this.bobber.position.clone() : new T.Vector3(this.px, -1.8, this.pz + 5.5);
-          fg.position.copy(startPos);
-          this.scene.add(fg);
-          this.caughtFish = { mesh: fg, age: 0, sx: startPos.x, sy: startPos.y, sz: startPos.z };
+          // Spawn jumping 3D fish visible to YOU and broadcast to ALL players!
+          const startX = this.bobber ? this.bobber.position.x : this.px;
+          const startY = this.bobber ? this.bobber.position.y : -1.8;
+          const startZ = this.bobber ? this.bobber.position.z : this.pz + 5.5;
+          this._spawnJumpingFish(caught.color, startX, startY, startZ, this.player);
+          if (window.Multiplayer && window.Multiplayer.sendFishCaught) {
+            window.Multiplayer.sendFishCaught(caught.name, caught.color, startX, startY, startZ);
+          }
         }
         if (this.bobber) { this.scene.remove(this.bobber); this.bobber = null; }
         if (this.rodMesh) { this.scene.remove(this.rodMesh); this.rodMesh = null; }
@@ -1017,21 +1063,22 @@
         pos.setXYZ(1, this.bobber.position.x, this.bobber.position.y, this.bobber.position.z);
         pos.needsUpdate = true;
       }
-      if (this.caughtFish) {
-        const cf = this.caughtFish;
-        cf.age += dt;
-        const t = Math.min(1, cf.age / 0.85);
-        const arc = Math.sin(t * Math.PI) * 3.2;
-        cf.mesh.position.set(
-          cf.sx + (this.px - cf.sx) * t,
-          cf.sy + (this.py + 2.6 - cf.sy) * t + arc,
-          cf.sz + (this.pz - cf.sz) * t
-        );
-        cf.mesh.rotation.y += dt * 7;
-        cf.mesh.rotation.z = Math.sin(cf.age * 16) * 0.35;
-        if (cf.age > 2.3) {
-          this.scene.remove(cf.mesh);
-          this.caughtFish = null;
+      if (this._jumpingFish && this._jumpingFish.length) {
+        for (let i = this._jumpingFish.length - 1; i >= 0; i--) {
+          const cf = this._jumpingFish[i];
+          cf.age += dt;
+          const t = Math.min(1, cf.age / 0.85);
+          const arc = Math.sin(t * Math.PI) * 3.2;
+          const tx = cf.targetMesh ? cf.targetMesh.position.x : this.px;
+          const ty = (cf.targetMesh ? cf.targetMesh.position.y : this.py) + 2.6;
+          const tz = cf.targetMesh ? cf.targetMesh.position.z : this.pz;
+          cf.mesh.position.set(cf.sx + (tx - cf.sx) * t, cf.sy + (ty - cf.sy) * t + arc, cf.sz + (tz - cf.sz) * t);
+          cf.mesh.rotation.y += dt * 7;
+          cf.mesh.rotation.z = Math.sin(cf.age * 16) * 0.35;
+          if (cf.age > 2.3) {
+            this.scene.remove(cf.mesh);
+            this._jumpingFish.splice(i, 1);
+          }
         }
       }
 

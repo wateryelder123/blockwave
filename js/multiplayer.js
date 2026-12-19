@@ -117,6 +117,11 @@
         }));
       });
 
+      ch.on("broadcast", { event: "fish" }, ({ payload }) => {
+        if (!payload || !payload.id || payload.id === Store.current.id) return;
+        window.dispatchEvent(new CustomEvent("bw:fishcaught", { detail: payload }));
+      });
+
       ch.on("presence", { event: "leave" }, ({ leftPresences }) => {
         (leftPresences || []).forEach(p => {
           if (p && p.id && this.peers[p.id]) delete this.peers[p.id];
@@ -184,6 +189,15 @@
       this.roomChannel.send({ type: "broadcast", event: "chat", payload });
       window.dispatchEvent(new CustomEvent("bw:gamechat", { detail: { username: payload.username, text: clean, isSelf: true } }));
       return clean;
+    },
+
+    sendFishCaught(fishName, color, x, y, z) {
+      if (!this.roomChannel || !Store.current) return;
+      this.roomChannel.send({
+        type: "broadcast",
+        event: "fish",
+        payload: { id: Store.current.id, username: Store.current.username, name: fishName, color, x, y, z }
+      });
     },
 
     peerCount() {
