@@ -79,7 +79,7 @@
   }
   function fitRenderer(renderer, camera, canvas) {
     const w = Math.max(1, canvas.clientWidth || 960), h = Math.max(1, canvas.clientHeight || 560);
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
     if (canvas.width !== pw || canvas.height !== ph) {
       renderer.setPixelRatio(dpr);

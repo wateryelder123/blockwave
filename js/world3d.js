@@ -61,6 +61,7 @@
     sitPose: 0,
     isFishing: false,
     fishTimer: 0,
+    fishProgress: 0,
     bobber: null,
     rodMesh: null,
     fishLine: null,
@@ -441,6 +442,7 @@
       this.fishLine = null;
       this.caughtFish = null;
       this.fishTimer = 0;
+      this.fishProgress = 0;
       this.crackleTimer = 0;
       this.respawnTimer = 0;
       this.stepTimer = 0;
@@ -702,9 +704,19 @@
         }
       });
 
+      // Cozy shore rocks & floating lily pads (shared geometries = zero lag!)
+      const lilyGeo = new T.CylinderGeometry(1.1, 1.1, 0.06, 10);
+      const lilyMat = B.std(0x15803d, { roughness: 0.8 });
+      [[-10, 26], [-13, 30], [11, 28], [14, 34], [-9, 44], [10, 46]].forEach(([x, z]) => {
+        const lp = new T.Mesh(lilyGeo, lilyMat);
+        lp.position.set(x, -2.14, z);
+        this.scene.add(lp);
+      });
+
       // Decorative rocks
+      const rockGeo = new T.DodecahedronGeometry(1.1, 0);
       [[-8, 12], [9, 10], [-14, 2], [11, -7], [22, -4], [-18, 24]].forEach(([x, z]) => {
-        const rk = new T.Mesh(new T.DodecahedronGeometry(1.1, 0), stoneM);
+        const rk = new T.Mesh(rockGeo, stoneM);
         rk.position.set(x, 0.55, z); this.scene.add(rk);
       });
 
@@ -737,7 +749,12 @@
       }
       if (this.isFishing) {
         if (this.fishTimer <= 0) {
-          // Catch a visible 3D RP fish that arcs out of the water!
+          // Tap E to fill the catch bar!
+          this.fishProgress = Math.min(100, (this.fishProgress || 0) + 22);
+          if (window.BWAudio) window.BWAudio.playSplash();
+          if (this.fishProgress < 100) return;
+
+          // Bar hit 100% — CATCH the fish!
           const fishTypes = [
             { name: "Sunset Trout", color: 0xf97316 },
             { name: "Glow Koi", color: 0x38bdf8 },
@@ -753,7 +770,6 @@
           if (window.BWAudio) window.BWAudio.playCatch();
           window.App.toast(`Caught a ${caught.name}! (+${bonus} coins)`, "success", "trophy");
 
-          // Spawn jumping 3D fish visible to YOU and broadcast to ALL players!
           const startX = this.bobber ? this.bobber.position.x : this.px;
           const startY = this.bobber ? this.bobber.position.y : -1.8;
           const startZ = this.bobber ? this.bobber.position.z : this.pz + 5.5;
@@ -765,6 +781,7 @@
         if (this.bobber) { this.scene.remove(this.bobber); this.bobber = null; }
         if (this.rodMesh) { this.scene.remove(this.rodMesh); this.rodMesh = null; }
         if (this.fishLine) { this.scene.remove(this.fishLine); this.fishLine = null; }
+        this.fishProgress = 0;
         this.isFishing = false;
         return;
       }
@@ -784,7 +801,9 @@
       if (this.pz > 38 && Math.abs(this.px) < 4.5) {
         const T = B.T;
         this.isFishing = true;
-        this.fishTimer = 3.0 + Math.random() * 2.2;
+        this.fishProgress = 0;
+        // Truly randomized bite time (1.8s – 9.5s)
+        this.fishTimer = 1.8 + Math.random() * 7.7;
         const bob = new T.Mesh(new T.SphereGeometry(0.24, 10, 8), B.neon(0xef4444, 1.0));
         bob.position.set(this.px, -2.05, this.pz + 6.0);
         this.scene.add(bob);
@@ -1083,16 +1102,29 @@
       }
 
       if (this.isFishing && this.bobber) {
+        const fb = document.getElementById("igFishBar");
         if (this.fishTimer > 0) {
           this.fishTimer -= dt;
           this.bobber.position.y = -2.05 + Math.sin(this.elapsed * 3) * 0.08;
+          if (fb) fb.hidden = true;
           if (this.fishTimer <= 0) {
+            this.fishProgress = 12;
             if (window.BWAudio) window.BWAudio.playSplash();
-            window.App.toast("A fish is biting! Press E to reel in!", "gold", "trophy");
+            window.App.toast("A fish is biting! Tap E to fill the bar!", "gold", "trophy");
           }
         } else {
           this.bobber.position.y = -2.05 + Math.sin(this.elapsed * 18) * 0.25;
+          this.fishProgress = Math.max(0, (this.fishProgress || 0) - dt * 10);
+          if (fb) {
+            fb.hidden = false;
+            const pct = Math.round(this.fishProgress);
+            document.getElementById("igFishPct").textContent = pct + "%";
+            document.getElementById("igFishFill").style.width = pct + "%";
+          }
         }
+      } else {
+        const fb = document.getElementById("igFishBar");
+        if (fb && !fb.hidden) fb.hidden = true;
       }
       const promptEl = document.getElementById("igInteractPrompt");
       if (promptEl) {
