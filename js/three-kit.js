@@ -116,7 +116,12 @@
     const dark = std("#2a211d", { roughness: 0.55 });
     const f = face || { style: "smile" };
     const add = (m) => { g.add(m); return m; };
-    const eye = (x, y) => add(box(0.07, 0.12, 0.035, dark, x, y == null ? 0.05 : y, z));
+    const eye = (x, y) => {
+      const ey = y == null ? 0.05 : y;
+      add(box(0.075, 0.125, 0.032, dark, x, ey, z));
+      // tiny eye catchlight so faces look alive!
+      add(box(0.025, 0.032, 0.015, std("#ffffff", { emissive: "#ffffff", emissiveIntensity: 0.45 }), x + 0.016, ey + 0.028, z + 0.018));
+    };
 
     if (f.style === "shades") {
       const frame = std("#14161f", { roughness: 0.3, metalness: 0.45 });
@@ -392,20 +397,30 @@
     // torso
     const torso = box(DIM.TORSO_W, DIM.TORSO_H, DIM.TORSO_D, shirtM, 0, DIM.TORSO_C, 0);
     rig.add(torso);
+    // crisp neck collar + waist belt trim for richer detail
+    rig.add(box(0.32, 0.05, 0.28, std(L.skin || "#f2c3a2", { roughness: 0.8 }), 0, DIM.NECK_Y - 0.01, 0.02));
+    const beltM = std("#111827", { roughness: 0.55 });
+    rig.add(box(DIM.TORSO_W + 0.02, 0.065, DIM.TORSO_D + 0.02, beltM, 0, DIM.HIP_Y + 0.03, 0));
+    rig.add(box(0.11, 0.075, 0.04, std("#fbbf24", { metalness: 0.6, roughness: 0.3 }), 0, DIM.HIP_Y + 0.03, DIM.TORSO_D / 2 + 0.015));
 
-    // legs
+    // legs with detailed sneakers (sole + upper + toe cap)
+    const soleM = std("#94a3b8", { roughness: 0.8 });
     const mkLeg = (side) => {
       const g = new T.Group(); g.position.set(side * 0.19, DIM.HIP_Y, 0);
       g.add(box(0.3, 0.48, 0.32, pantsM, 0, -0.24, 0));
-      g.add(box(0.32, 0.18, 0.36, shoeM, 0, -0.57, 0.02));
+      g.add(box(0.315, 0.13, 0.36, shoeM, 0, -0.545, 0.02));
+      g.add(box(0.325, 0.05, 0.38, soleM, 0, -0.635, 0.025));
+      g.add(box(0.14, 0.025, 0.06, std("#cbd5e1"), 0, -0.49, 0.17));
       rig.add(g); return g;
     };
     const legL = mkLeg(-1), legR = mkLeg(1);
 
-    // arms
+    // arms with sleeve cuff trim
+    const cuffM = std(shirt.accent || "#ffffff", { roughness: 0.65 });
     const mkArm = (side) => {
       const g = new T.Group(); g.position.set(side * (DIM.TORSO_W / 2 + 0.13), DIM.SHOULDER_Y, 0);
-      g.add(box(DIM.ARM_W, 0.42, 0.28, shirtM, 0, -0.21, 0));
+      g.add(box(DIM.ARM_W, 0.40, 0.28, shirtM, 0, -0.20, 0));
+      g.add(box(DIM.ARM_W + 0.015, 0.04, 0.295, cuffM, 0, -0.39, 0));
       g.add(box(DIM.ARM_W - 0.02, 0.25, 0.26, skinM, 0, -0.53, 0));
       rig.add(g); return g;
     };
