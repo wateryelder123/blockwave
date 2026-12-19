@@ -131,15 +131,23 @@
       window.addEventListener("keyup", (e) => {
         this.keys[e.key.toLowerCase()] = false;
       });
-      window.addEventListener("mouseup", () => { this.dragging = false; });
+      window.addEventListener("mouseup", () => {
+        this.dragging = false;
+        if (document.pointerLockElement === this.canvas) {
+          try { document.exitPointerLock(); } catch (e) {}
+        }
+      });
       window.addEventListener("mousemove", (e) => {
-        if (!this.active || !this.dragging) return;
-        const dx = e.clientX - this.lastMX;
-        const dy = e.clientY - this.lastMY;
+        if (!this.active) return;
+        const locked = document.pointerLockElement === this.canvas;
+        if (!locked && !this.dragging) return;
+        const dx = locked ? (e.movementX || 0) : (e.clientX - this.lastMX);
+        const dy = locked ? (e.movementY || 0) : (e.clientY - this.lastMY);
         this.lastMX = e.clientX;
         this.lastMY = e.clientY;
-        this.camYaw -= dx * 0.007 * (this.camSens || 1);
-        this.camPitch = clamp(this.camPitch + dy * 0.006 * (this.camSens || 1), 0.12, 1.32);
+        const sens = 0.006 * (this.camSens || 1);
+        this.camYaw -= dx * sens;
+        this.camPitch = clamp(this.camPitch + dy * sens, -1.45, 1.48);
       });
       const attachCanvasEvents = () => {
         if (!this.canvas || this.canvas._w3dAttached) return;
@@ -148,6 +156,10 @@
           this.dragging = true;
           this.lastMX = e.clientX;
           this.lastMY = e.clientY;
+          // Lock cursor in place on right-click drag (true Roblox camera!)
+          if (e.button === 2 && this.canvas.requestPointerLock) {
+            try { this.canvas.requestPointerLock(); } catch (err) {}
+          }
         });
         this.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
         this.canvas.addEventListener("wheel", (e) => {
@@ -205,6 +217,9 @@
     stop() {
       this.active = false;
       if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
+      if (document.pointerLockElement === this.canvas) {
+        try { document.exitPointerLock(); } catch (e) {}
+      }
       if (window.Multiplayer) window.Multiplayer.leaveRoom();
       this.remotePlayers = {};
       this.keys = {};
