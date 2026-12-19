@@ -1,0 +1,634 @@
+/* Blockwave 3D Roblox-style World Engine (Three.js + Block3D). */
+(function () {
+  "use strict";
+
+  const B = window.Block3D;
+  const D = window.BWData;
+
+  const SKY_COLORS = {
+    sunset: { bg: 0x2a1d52, fog: 0x4b2a6e, hemiTop: 0xffd3a6, hemiBot: 0x1d1747 },
+    neon: { bg: 0x0b0726, fog: 0x201050, hemiTop: 0x9b7aff, hemiBot: 0x09051a },
+    sky: { bg: 0x3b82c4, fog: 0x7cb8e8, hemiTop: 0xe6f4ff, hemiBot: 0x255a8f },
+    harbor: { bg: 0x1e3a6e, fog: 0x4f7bb3, hemiTop: 0xdff4ff, hemiBot: 0x152749 },
+    foundry: { bg: 0x2b0e10, fog: 0x591b18, hemiTop: 0xffa66b, hemiBot: 0x1a0808 }
+  };
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  const World3D = {
+    renderer: null,
+    scene: null,
+    camera: null,
+    canvas: null,
+    player: null,
+    mode: null,
+    meta: null,
+    raf: null,
+    lastTs: 0,
+    elapsed: 0,
+    active: false,
+
+    // camera orbit
+    camYaw: 0,
+    camPitch: 0.42,
+    camDist: 10.5,
+    dragging: false,
+    lastMX: 0,
+    lastMY: 0,
+
+    // physics
+    px: 0, py: 2, pz: 0, vx: 0, vy: 0, vz: 0,
+    spawnPos: { x: 0, y: 2, z: 0 },
+    onGround: false, jumps: 2,
+    facingYaw: 0,
+
+    // world objects
+    plats: [],
+    pickups: [],
+    drops: [],
+    goalObj: null,
+    lavaObj: null,
+    magnetRing: null,
+    keys: {},
+    won: false,
+    timer: 0,
+    collected: 0,
+    runCoins: 0,
+    simSpawnTimer: 0,
+    tycoonTimers: {},
+    gemTimer: 0,
+    _bound: false,
+
+    available() {
+      return !!(window.THREE && window.Block3D && window.Block3D.available());
+    },
+
+    init(canvas) {
+      if (!this.available() || !canvas) return false;
+      this.canvas = canvas;
+      if (!this.renderer) {
+        this.renderer = B.makeRenderer(canvas, { alpha: false });
+        if (!this.renderer) return false;
+      }
+      this._bindInput();
+      return true;
+    },
+
+    _bindInput() {
+      if (this._bound) return;
+      this._bound = true;
+
+      window.addEventListener("keydown", (e) => {
+        if (!this.active) return;
+        if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+        const k = e.key.toLowerCase();
+        if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
+        if (!this.keys[k] && (k === " " || k === "j")) this._jump();
+        this.keys[k] = true;
+        if (k === "r") this.restart();
+      });
+      window.addEventListener("keyup", (e) => {
+        this.keys[e.key.toLowerCase()] = false;
+      });
+      window.addEventListener("mouseup", () => { this.dragging = false; });
+      window.addEventListener("mousemove", (e) => {
+        if (!this.active || !this.dragging) return;
+        const dx = e.clientX - this.lastMX;
+        const dy = e.clientY - this.lastMY;
+        this.lastMX = e.clientX;
+        this.lastMY = e.clientY;
+        this.camYaw -= dx * 0.007;
+        this.camPitch = clamp(this.camPitch + dy * 0.006, 0.12, 1.32);
+      });
+      const attachCanvasEvents = () => {
+        if (!this.canvas || this.canvas._w3dAttached) return;
+        this.canvas._w3dAttached = true;
+        this.canvas.addEventListener("mousedown", (e) => {
+          this.dragging = true;
+          this.lastMX = e.clientX;
+          this.lastMY = e.clientY;
+        });
+        this.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+        this.canvas.addEventListener("wheel", (e) => {
+          if (!this.active) return;
+          e.preventDefault();
+          this.camDist = clamp(this.camDist + e.deltaY * 0.01, 4.2, 24);
+        }, { passive: false });
+      };
+      this._attachCanvasEvents = attachCanvasEvents;
+    },
+
+    _jump() {
+      const dev = (Store.state && Store.state.devFlags) || {};
+      const jp = (this.meta && Number(this.meta.jumpPower)) || 1;
+      if (this.onGround || this.jumps > 0 || dev.infiniteJump) {
+        this.vy = 11.4 * jp;
+        if (!this.onGround && !dev.infiniteJump) this.jumps--;
+        this.onGround = false;
+      }
+    },
+
+    open(mode, meta, canvas) {
+      if (!this.init(canvas)) return false;
+      if (this._attachCanvasEvents) this._attachCanvasEvents();
+      this.mode = mode;
+      this.meta = meta || {};
+      this.active = true;
+      this.keys = {};
+      this.won = false;
+      this.timer = 0;
+      this.collected = 0;
+      this.runCoins = 0;
+      this.elapsed = 0;
+      this.simSpawnTimer = 0;
+      this.tycoonTimers = {};
+      this.gemTimer = 0;
+      this.plats = [];
+      this.pickups = [];
+      this.drops = [];
+      this.goalObj = null;
+      this.lavaObj = null;
+      this.magnetRing = null;
+
+      this._buildScene();
+      this.lastTs = performance.now();
+      this._loop();
+      return true;
+    },
+
+    stop() {
+      this.active = false;
+      if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
+      this.keys = {};
+      this.dragging = false;
+    },
+
+    restart() {
+      if (!this.mode || !this.canvas) return;
+      this.open(this.mode, this.meta, this.canvas);
+    },
+
+    _buildScene() {
+      const T = B.T;
+      if (this.scene) B.disposeObject(this.scene);
+      const scene = new T.Scene();
+      const skyKey = this.meta.theme || (this.mode === "simulator" ? "neon" : this.mode === "tycoon" ? "sunset" : "sky");
+      const sky = SKY_COLORS[skyKey] || SKY_COLORS.sky;
+      scene.background = new T.Color(sky.bg);
+      scene.fog = new T.Fog(sky.fog, 28, 95);
+      this.scene = scene;
+
+      const cam = new T.PerspectiveCamera(58, 16 / 9, 0.2, 160);
+      this.camera = cam;
+
+      // lighting
+      const hemi = new T.HemisphereLight(sky.hemiTop, sky.hemiBot, 0.95);
+      scene.add(hemi);
+      const sun = new T.DirectionalLight(0xffffff, 1.05);
+      sun.position.set(16, 28, 18);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.camera.near = 2;
+      sun.shadow.camera.far = 90;
+      const sc = 28;
+      sun.shadow.camera.left = -sc; sun.shadow.camera.right = sc;
+      sun.shadow.camera.top = sc; sun.shadow.camera.bottom = -sc;
+      scene.add(sun);
+
+      // player 3D character using equipped look!
+      const look = window.Avatar ? Avatar.lookFor(Store.state ? Store.state.equipped : {}) : D.DEFAULT_LOOK;
+      this.player = B.buildCharacter(look);
+      scene.add(this.player);
+
+      if (this.mode === "simulator") this._buildSimulator();
+      else if (this.mode === "tycoon") this._buildTycoon();
+      else if (this.mode === "obby") this._buildObby();
+      else if (this.mode === "custom") this._buildCustom(this.meta.objects || []);
+
+      this.player.position.set(this.px, this.py, this.pz);
+    },
+
+    _addPlat(x, y, z, w, h, d, color, extra) {
+      const mat = B.std(color, { roughness: 0.65 });
+      const mesh = B.box(w, h, d, mat, x, y, z);
+      B.shadows(mesh, true, true);
+      this.scene.add(mesh);
+      const rec = Object.assign({ mesh, x, y, z, w, h, d, baseX: x, baseZ: z }, extra || {});
+      this.plats.push(rec);
+      return rec;
+    },
+
+    _addPickup(x, y, z, isGem) {
+      const T = B.T;
+      const mesh = isGem
+        ? new T.Mesh(new T.OctahedronGeometry(0.42, 0), B.neon(0x4fe3e0, 0.9))
+        : new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 0.14, 16), B.neon(0xffd34d, 0.65));
+      if (!isGem) mesh.rotation.x = Math.PI / 2;
+      mesh.position.set(x, y, z);
+      this.scene.add(mesh);
+      const rec = { mesh, x, y, z, baseY: y, isGem, got: false };
+      this.pickups.push(rec);
+      return rec;
+    },
+
+    _addGoal(x, y, z) {
+      const T = B.T;
+      const g = new T.Group();
+      const gold = new T.MeshStandardMaterial({ color: 0xffd34d, emissive: 0xffb703, emissiveIntensity: 0.55, metalness: 0.75, roughness: 0.25 });
+      g.add(B.cyl(0.55, 0.35, 0.65, 16, gold, 0, 0.7, 0));
+      g.add(B.cyl(0.18, 0.18, 0.45, 12, gold, 0, 0.28, 0));
+      g.add(B.box(0.8, 0.2, 0.8, gold, 0, 0.05, 0));
+      g.position.set(x, y, z);
+      this.scene.add(g);
+      this.goalObj = { mesh: g, x, y, z };
+    },
+
+    _buildSimulator() {
+      const T = B.T;
+      this._addPlat(0, -0.5, 0, 34, 1, 34, 0x16213e);
+      const grid = new T.GridHelper(34, 17, 0x4fe3e0, 0x263859);
+      grid.position.y = 0.02;
+      this.scene.add(grid);
+
+      // neon rim
+      const rimM = B.neon(0x4fe3e0, 0.7);
+      this.scene.add(B.box(34.4, 0.25, 0.35, rimM, 0, 0.15, -17));
+      this.scene.add(B.box(34.4, 0.25, 0.35, rimM, 0, 0.15, 17));
+      this.scene.add(B.box(0.35, 0.25, 34.4, rimM, -17, 0.15, 0));
+      this.scene.add(B.box(0.35, 0.25, 34.4, rimM, 17, 0.15, 0));
+
+      // magnet ring around player
+      const ringGeo = new T.RingGeometry(1.8, 2.05, 36);
+      const ringMat = new T.MeshBasicMaterial({ color: 0x4fe3e0, side: T.DoubleSide, transparent: true, opacity: 0.45 });
+      const ring = new T.Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.06;
+      this.scene.add(ring);
+      this.magnetRing = ring;
+
+      for (let i = 0; i < 20; i++) {
+        this._addPickup((Math.random() - 0.5) * 28, 0.7, (Math.random() - 0.5) * 28, Math.random() < 0.12);
+      }
+
+      this.px = 0; this.py = 0.5; this.pz = 0;
+      this.spawnPos = { x: 0, y: 1, z: 0 };
+      this.camYaw = 0; this.camPitch = 0.48; this.camDist = 11.5;
+    },
+
+    _buildObby() {
+      const T = B.T;
+      // glowing lava / void floor far below
+      const lava = B.box(90, 0.5, 90, B.neon(0xff4d2e, 0.8), 0, -5, -18);
+      this.scene.add(lava);
+      this.lavaObj = { y: -4.75 };
+
+      const colors = [0x3b82f6, 0x34d399, 0xfb923c, 0xa78bfa, 0xf472b6, 0x38bdf8, 0xfacc15];
+      this._addPlat(0, 0, 0, 7, 1, 7, 0x4f8cff);
+      let x = 0, y = 0.8, z = -6.5;
+      for (let i = 0; i < 12; i++) {
+        const isMoving = i === 3 || i === 7 || i === 10;
+        const isBounce = i === 5 || i === 9;
+        const c = isBounce ? 0x34d399 : (isMoving ? 0xa78bfa : colors[i % colors.length]);
+        this._addPlat(x, y, z, isBounce ? 4.2 : 4.5, 0.8, 4.2, c, {
+          moving: isMoving, amp: isMoving ? 3.8 : 0, spd: 1.6 + (i % 3) * 0.25,
+          bounce: isBounce, cp: i === 4 || i === 8
+        });
+        if (i % 2 === 0) this._addPickup(x, y + 1.15, z, i === 6);
+        x += (i % 2 === 0 ? 1 : -1) * 3.0;
+        y += isBounce ? 2.4 : 1.05;
+        z -= 5.8;
+      }
+      this._addPlat(x, y, z, 8, 1.2, 8, 0xffd34d);
+      this._addGoal(x, y + 0.6, z);
+
+      this.px = 0; this.py = 1.2; this.pz = 0;
+      this.spawnPos = { x: 0, y: 1.2, z: 0 };
+      this.camYaw = 0; this.camPitch = 0.38; this.camDist = 11.5;
+    },
+
+    _buildTycoon() {
+      this._addPlat(0, -0.5, 0, 32, 1, 24, 0x1e293b);
+      // conveyor belt
+      this._addPlat(0, 0.2, -3, 20, 0.4, 2.8, 0x334155);
+      // collector vault
+      this._addPlat(11, 1.1, -3, 3.2, 2.2, 4.0, 0x10b981);
+
+      // dropper machines
+      (D.TYCOON_DROPPERS || []).forEach((dr, i) => {
+        const cnt = (Store.state.tycoon && Store.state.tycoon.droppers[dr.id]) || 0;
+        const x = -8 + i * 4.2;
+        const col = cnt > 0 ? new B.T.Color(dr.accent).getHex() : 0x475569;
+        this._addPlat(x, 2.2, -3, 2.4, 1.6, 2.4, col);
+      });
+
+      this.px = 0; this.py = 1; this.pz = 5;
+      this.spawnPos = { x: 0, y: 1, z: 5 };
+      this.camYaw = 0.25; this.camPitch = 0.5; this.camDist = 14;
+    },
+
+    _buildCustom(objects) {
+      // Convert 2D studio layout (960x540) into a 3D side-scrolling-style playable arena!
+      const sx = 0.042, sy = 0.036;
+      const toX = (x) => (x - 480) * sx;
+      const toY = (y) => (500 - y) * sy;
+
+      let sp = { x: 0, y: 3, z: 0 };
+      objects.forEach(o => {
+        if (o.type === "plat" || o.type === "moving" || o.type === "bounce") {
+          const w = Math.max(1.5, (o.w || 100) * sx);
+          const h = Math.max(0.6, (o.h || 20) * sy);
+          const x = toX(o.x + (o.w || 100) / 2);
+          const y = toY(o.y + (o.h || 20) / 2);
+          const col = o.type === "bounce" ? 0x34d399 : (o.type === "moving" ? 0xa78bfa : 0x5b9bff);
+          this._addPlat(x, y, 0, w, h, 4.6, col, {
+            moving: o.type === "moving", amp: (o.amp || 50) * sx, spd: o.spd || 1.6,
+            bounce: o.type === "bounce"
+          });
+        } else if (o.type === "lava") {
+          const w = Math.max(2, (o.w || 100) * sx);
+          const x = toX(o.x + (o.w || 100) / 2);
+          const y = toY(o.y + (o.h || 20) / 2);
+          const lava = B.box(w, 0.7, 5, B.neon(0xff4d2e, 0.85), x, y, 0);
+          this.scene.add(lava);
+          this.plats.push({ mesh: lava, x, y, z: 0, w, h: 0.7, d: 5, lava: true });
+        } else if (o.type === "coin" || o.type === "gem") {
+          this._addPickup(toX(o.x), toY(o.y), 0, o.type === "gem");
+        } else if (o.type === "spawn") {
+          sp = { x: toX(o.x), y: toY(o.y) + 0.8, z: 0 };
+        } else if (o.type === "goal") {
+          this._addGoal(toX(o.x), toY(o.y), 0);
+        }
+      });
+
+      this.px = sp.x; this.py = sp.y; this.pz = sp.z;
+      this.spawnPos = { x: sp.x, y: sp.y, z: sp.z };
+      this.camYaw = 0; this.camPitch = 0.25; this.camDist = 13.5;
+    },
+
+    _loop() {
+      if (!this.active) return;
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - this.lastTs) / 1000);
+      this.lastTs = now;
+      this.elapsed += dt;
+      this._update(dt);
+      this._render();
+      this.raf = requestAnimationFrame(() => this._loop());
+    },
+
+    _update(dt) {
+      if (!this.won) this.timer += dt;
+      const dev = (Store.state && Store.state.devFlags) || {};
+      const simUps = (Store.state && Store.state.simUpgrades) || {};
+
+      // camera-relative movement (Roblox style!)
+      let f = 0, r = 0;
+      if (this.keys["w"] || this.keys["arrowup"]) f += 1;
+      if (this.keys["s"] || this.keys["arrowdown"]) f -= 1;
+      if (this.keys["d"] || this.keys["arrowright"]) r += 1;
+      if (this.keys["a"] || this.keys["arrowleft"]) r -= 1;
+
+      const baseSpd = (this.mode === "simulator" ? 9.5 + (simUps.speed || 0) * 0.7 : 9.0) * (dev.speedBoost || 1);
+      const fwdX = -Math.sin(this.camYaw), fwdZ = -Math.cos(this.camYaw);
+      const rightX = Math.cos(this.camYaw), rightZ = -Math.sin(this.camYaw);
+      let mx = fwdX * f + rightX * r;
+      let mz = fwdZ * f + rightZ * r;
+      const mlen = Math.hypot(mx, mz);
+      const moving = mlen > 0.05;
+      if (moving) {
+        mx /= mlen; mz /= mlen;
+        this.vx = mx * baseSpd;
+        this.vz = mz * baseSpd;
+        const tgtYaw = Math.atan2(mx, mz);
+        let diff = tgtYaw - this.facingYaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        this.facingYaw += diff * Math.min(1, dt * 12);
+      } else {
+        this.vx *= Math.pow(0.001, dt);
+        this.vz *= Math.pow(0.001, dt);
+      }
+
+      // moving platforms
+      this.plats.forEach(p => {
+        if (p.moving) {
+          const prevX = p.x;
+          p.x = p.baseX + Math.sin(this.elapsed * (p.spd || 1.6)) * (p.amp || 3.5);
+          p.mesh.position.x = p.x;
+          p.dx = p.x - prevX;
+        }
+      });
+
+      const grav = 28 * (Number(this.meta.gravity) || 1);
+      this.vy = Math.max(-32, this.vy - grav * dt);
+
+      const prevY = this.py;
+      this.px += this.vx * dt;
+      this.pz += this.vz * dt;
+      this.py += this.vy * dt;
+      this.onGround = false;
+
+      // platform collisions
+      for (const p of this.plats) {
+        const hw = p.w / 2 + 0.32, hd = p.d / 2 + 0.32;
+        const top = p.y + p.h / 2;
+        if (Math.abs(this.px - p.x) <= hw && Math.abs(this.pz - p.z) <= hd) {
+          if (p.lava && !dev.godMode && this.py <= top + 0.15 && this.py >= p.y - p.h) {
+            this._respawn();
+            return;
+          }
+          if (this.vy <= 0 && prevY >= top - 0.35 && this.py <= top + 0.05) {
+            this.py = top;
+            if (p.bounce) {
+              this.vy = 16.5 * (Number(this.meta.jumpPower) || 1);
+              this.jumps = 1;
+            } else {
+              this.vy = 0;
+              this.onGround = true;
+              this.jumps = 1;
+              if (p.moving && p.dx) this.px += p.dx;
+              if (p.cp) this.spawnPos = { x: p.x, y: top + 0.5, z: p.z };
+            }
+          }
+        }
+      }
+
+      // bounds for simulator / tycoon
+      if (this.mode === "simulator") {
+        this.px = clamp(this.px, -16, 16);
+        this.pz = clamp(this.pz, -16, 16);
+        if (this.magnetRing) {
+          this.magnetRing.position.set(this.px, 0.06, this.pz);
+          const sc = 1 + (simUps.magnet || 0) * 0.16;
+          this.magnetRing.scale.setScalar(sc);
+        }
+        this._updateSimPickups(dt, simUps);
+      } else if (this.mode === "tycoon") {
+        this.px = clamp(this.px, -15, 15);
+        this.pz = clamp(this.pz, -11, 11);
+        this._updateTycoon3D(dt);
+      } else {
+        // obby & custom fall check
+        if ((this.lavaObj && this.py < this.lavaObj.y && !dev.godMode) || this.py < -16) {
+          this._respawn();
+          return;
+        }
+        this._updateObbyPickups(dt);
+      }
+
+      // goal check
+      if (this.goalObj && !this.won) {
+        this.goalObj.mesh.rotation.y += dt * 1.6;
+        if (Math.hypot(this.px - this.goalObj.x, this.pz - this.goalObj.z) < 1.8 && Math.abs(this.py - this.goalObj.y) < 2.2) {
+          this._win();
+        }
+      }
+
+      // update player transform & animation
+      this.player.position.set(this.px, this.py, this.pz);
+      this.player.rotation.y = this.facingYaw;
+      B.animateCharacter(this.player, { time: this.elapsed, dt, moving, grounded: this.onGround, speed: Math.hypot(this.vx, this.vz) });
+
+      // update HUD stats
+      const s1 = document.getElementById("phStat1");
+      const s2 = document.getElementById("phStat2");
+      if (this.mode === "obby" || this.mode === "custom") {
+        if (s1) s1.textContent = this.timer.toFixed(1) + "s";
+        if (s2) s2.textContent = `${this.collected}/${this.pickups.length}`;
+      } else if (this.mode === "simulator") {
+        if (s1) s1.textContent = this.pickups.filter(p => !p.got).length;
+        if (s2) s2.textContent = this.runCoins.toLocaleString();
+      } else if (this.mode === "tycoon") {
+        if (s2) s2.textContent = this.runCoins.toLocaleString();
+      }
+    },
+
+    _updateSimPickups(dt, simUps) {
+      const magnet = 2.2 + (simUps.magnet || 0) * 0.48;
+      const val = 1 + (simUps.value || 0);
+      let gotAny = false;
+      for (let i = this.pickups.length - 1; i >= 0; i--) {
+        const p = this.pickups[i];
+        p.mesh.rotation.y += dt * 2.5;
+        p.mesh.position.y = p.baseY + Math.sin(this.elapsed * 3.5 + i) * 0.16;
+        const d = Math.hypot(p.x - this.px, p.z - this.pz);
+        if (d < magnet * 1.4) {
+          p.x += (this.px - p.x) * Math.min(1, dt * 8);
+          p.z += (this.pz - p.z) * Math.min(1, dt * 8);
+          p.mesh.position.x = p.x; p.mesh.position.z = p.z;
+        }
+        if (d < magnet * 0.68) {
+          this.scene.remove(p.mesh);
+          this.pickups.splice(i, 1);
+          if (p.isGem) Store.state.gems += 1;
+          else { Store.state.coins += val; Store.state.coinsEarned = (Store.state.coinsEarned || 0) + val; this.runCoins += val; }
+          gotAny = true;
+        }
+      }
+      if (gotAny) { Store.save(); if (window.GamesHub) window.GamesHub._renderSimSide(); }
+      this.simSpawnTimer += dt;
+      if (this.simSpawnTimer >= 0.45 && this.pickups.length < 22 + (simUps.luck || 0)) {
+        this.simSpawnTimer = 0;
+        const isGem = Math.random() < (0.08 + (simUps.luck || 0) * 0.025);
+        this._addPickup((Math.random() - 0.5) * 28, 0.7, (Math.random() - 0.5) * 28, isGem);
+      }
+    },
+
+    _updateObbyPickups(dt) {
+      let gotAny = false;
+      for (const p of this.pickups) {
+        if (p.got) continue;
+        p.mesh.rotation.y += dt * 2.5;
+        p.mesh.position.y = p.baseY + Math.sin(this.elapsed * 3 + p.x) * 0.15;
+        if (Math.hypot(p.x - this.px, p.z - this.pz) < 1.3 && Math.abs(p.y - (this.py + 0.8)) < 1.6) {
+          p.got = true;
+          this.scene.remove(p.mesh);
+          this.collected++;
+          if (p.isGem) Store.state.gems += 1;
+          else { Store.state.coins += 5; this.runCoins += 5; }
+          gotAny = true;
+        }
+      }
+      if (gotAny) Store.save();
+    },
+
+    _updateTycoon3D(dt) {
+      const T = B.T;
+      const list = D.TYCOON_DROPPERS || [];
+      let earned = false;
+      list.forEach((dr, i) => {
+        const cnt = (Store.state.tycoon && Store.state.tycoon.droppers[dr.id]) || 0;
+        if (cnt <= 0) return;
+        this.tycoonTimers[dr.id] = (this.tycoonTimers[dr.id] || 0) + dt;
+        if (this.tycoonTimers[dr.id] >= dr.interval) {
+          this.tycoonTimers[dr.id] = 0;
+          const x = -8 + i * 4.2;
+          const m = new T.Mesh(new T.CylinderGeometry(0.32, 0.32, 0.14, 12), B.neon(dr.accent, 0.7));
+          m.position.set(x, 0.75, -3);
+          this.scene.add(m);
+          this.drops.push({ mesh: m, x, val: dr.value * cnt, isGem: false });
+        }
+        if (dr.kind === "gem" && cnt > 0) {
+          this.gemTimer += dt;
+          if (this.gemTimer >= (dr.gemEvery || 14)) {
+            this.gemTimer = 0;
+            const x = -8 + i * 4.2;
+            const m = new T.Mesh(new T.OctahedronGeometry(0.36, 0), B.neon(0x4fe3e0, 0.9));
+            m.position.set(x, 0.85, -3);
+            this.scene.add(m);
+            this.drops.push({ mesh: m, x, val: cnt, isGem: true });
+          }
+        }
+      });
+      for (let i = this.drops.length - 1; i >= 0; i--) {
+        const d = this.drops[i];
+        d.x += dt * 4.6;
+        d.mesh.position.x = d.x;
+        d.mesh.rotation.y += dt * 3;
+        if (d.x >= 9.8) {
+          this.scene.remove(d.mesh);
+          this.drops.splice(i, 1);
+          if (d.isGem) Store.state.gems += d.val;
+          else { Store.state.coins += d.val; this.runCoins += d.val; Store.state.coinsEarned = (Store.state.coinsEarned || 0) + d.val; }
+          earned = true;
+        }
+      }
+      if (earned) { Store.save(); if (window.GamesHub) window.GamesHub._renderTycoonSide(); }
+    },
+
+    _respawn() {
+      this.px = this.spawnPos.x; this.py = this.spawnPos.y; this.pz = this.spawnPos.z;
+      this.vx = this.vy = this.vz = 0;
+      window.App.toast("Respawned!", "info");
+    },
+
+    _win() {
+      this.won = true;
+      const rc = this.meta.rewardCoins || 120;
+      const rg = this.meta.rewardGems || 3;
+      Store.state.coins += rc;
+      Store.state.gems += rg;
+      Store.state.wins = (Store.state.wins || 0) + 1;
+      Store.state.coinsEarned = (Store.state.coinsEarned || 0) + rc;
+      Store.save();
+      window.App.burstConfetti(48);
+      window.App.toast(`3D Clear! +${rc} coins +${rg} gems! Press R to play again.`, "gold", "trophy");
+    },
+
+    _render() {
+      if (!this.renderer || !this.scene || !this.camera) return;
+      B.fitRenderer(this.renderer, this.camera, this.canvas);
+
+      // smooth orbit camera behind player
+      const cx = this.px + Math.sin(this.camYaw) * Math.cos(this.camPitch) * this.camDist;
+      const cy = this.py + 2.1 + Math.sin(this.camPitch) * this.camDist;
+      const cz = this.pz + Math.cos(this.camYaw) * Math.cos(this.camPitch) * this.camDist;
+      this.camera.position.set(cx, cy, cz);
+      this.camera.lookAt(this.px, this.py + 1.4, this.pz);
+
+      this.renderer.render(this.scene, this.camera);
+    }
+  };
+
+  window.World3D = World3D;
+})();

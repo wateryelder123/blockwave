@@ -1,0 +1,16 @@
+{
+  "name": "Blockwave",
+  "short_name": "Blockwave",
+  "description": "Play 3D obbies, simulators, tycoons, customize your blocky avatar, and build your own games.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070a1c",
+  "theme_color": "#7a5cff",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

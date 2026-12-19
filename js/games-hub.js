@@ -123,6 +123,7 @@
 
   const GamesHub = {
     mode: null,        // "simulator" | "obby" | "tycoon" | "custom"
+    use3D: true,
     customGame: null,
     raf: null,
     lastTime: 0,
@@ -134,6 +135,9 @@
 
     init() {
       this.canvas = document.getElementById("playHubCanvas");
+      this.canvas3D = document.getElementById("playHub3DCanvas");
+      this.modeToggleBtn = document.getElementById("phModeToggle");
+      this.modeLabel = document.getElementById("phModeLabel");
       this.ctx = this.canvas ? this.canvas.getContext("2d") : null;
       this.sideEl = document.getElementById("phSide");
       this.layoutEl = document.getElementById("phLayout");
@@ -153,6 +157,10 @@
         });
         window.addEventListener("keyup", (e) => { this.keys[e.key.toLowerCase()] = false; });
         if (this.restartBtn) this.restartBtn.addEventListener("click", () => this.restart());
+        if (this.modeToggleBtn) this.modeToggleBtn.addEventListener("click", () => {
+          this.use3D = !this.use3D;
+          this.restart();
+        });
         if (this.editBtn) this.editBtn.addEventListener("click", () => {
           if (this.customGame && window.Creator) {
             window.Creator.loadGame(this.customGame.id);
@@ -191,12 +199,30 @@
 
       window.App.go("play");
       this.refreshWallet();
+
+      const can3D = this.use3D && window.World3D && window.World3D.available() && this.canvas3D;
+      if (this.modeLabel) this.modeLabel.textContent = can3D ? "3D ON" : "2D ON";
+      if (can3D) {
+        if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
+        this.canvas.hidden = true;
+        this.canvas3D.hidden = false;
+        const meta = mode === "custom" ? this.customGame : (mode === "obby" ? { theme: "sky", title: "Sky Steps Obby", rewardCoins: 120, rewardGems: 3 } : { title: mode });
+        const ok = window.World3D.open(mode, meta, this.canvas3D);
+        if (ok) {
+          document.getElementById("phControlsHint").innerHTML = '<span><kbd>WASD</kbd> Move</span><span><kbd>Mouse Drag</kbd> Look Around</span><span><kbd>Scroll</kbd> Zoom</span><span><kbd>Space</kbd> Jump (×2)</span><span><kbd>R</kbd> Restart</span>';
+          return;
+        }
+      }
+      if (window.World3D) window.World3D.stop();
+      if (this.canvas3D) this.canvas3D.hidden = true;
+      this.canvas.hidden = false;
       this.lastTime = performance.now();
       this._startLoop();
     },
 
     leave() {
       if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
+      if (window.World3D) window.World3D.stop();
       this.keys = {};
     },
 

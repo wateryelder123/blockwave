@@ -4,11 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Blockwave — Play. Create. Survive.</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=10">
-<link rel="stylesheet" href="css/style.css?v=10">
-<link rel="stylesheet" href="css/auth.css?v=10">
-<link rel="stylesheet" href="css/game.css?v=13">
-<link rel="stylesheet" href="css/platform.css?v=13">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=14">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7a5cff">
+<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/auth.css?v=14">
+<link rel="stylesheet" href="css/game.css?v=14">
+<link rel="stylesheet" href="css/platform.css?v=14">
 </head>
 <body>
 <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -402,6 +404,7 @@
           </div>
         </div>
         <div class="game-wallet">
+          <button class="btn btn-glass btn-sm" id="phModeToggle" title="Switch 3D / 2D"><span data-icon="cube"></span><span id="phModeLabel">3D</span></button>
           <button class="btn btn-glass btn-sm" id="phEditBtn" hidden><span data-icon="edit"></span>Edit</button>
           <button class="btn btn-ghost btn-sm" id="phRestartBtn"><span data-icon="refresh"></span>Restart</button>
           <div class="currency coins"><span class="coin-ico" data-icon="coin"></span><span id="phCoins">0</span></div>
@@ -418,6 +421,7 @@
           </div>
           <div class="playhub-canvas-wrap">
             <canvas id="playHubCanvas" width="960" height="540"></canvas>
+            <canvas id="playHub3DCanvas" width="960" height="540" hidden></canvas>
           </div>
         </div>
         <aside class="panel playhub-side" id="phSide"></aside>
@@ -625,19 +629,20 @@
 <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
 
-<script src="js/icons.js?v=13"></script>
-<script src="js/data.js?v=13"></script>
-<script src="js/store.js?v=13"></script>
-<script src="js/vendor/three.min.js?v=13"></script>
-<script src="js/three-kit.js?v=13"></script>
-<script src="js/avatar.js?v=13"></script>
-<script src="js/catalog.js?v=13"></script>
-<script src="js/rewards.js?v=13"></script>
-<script src="js/render.js?v=13"></script>
-<script src="js/game.js?v=13"></script>
-<script src="js/games-hub.js?v=13"></script>
-<script src="js/creator.js?v=13"></script>
-<script src="js/devconsole.js?v=13"></script>
-<script src="js/app.js?v=13"></script>
+<script src="js/icons.js?v=14"></script>
+<script src="js/data.js?v=14"></script>
+<script src="js/store.js?v=14"></script>
+<script src="js/vendor/three.min.js?v=14"></script>
+<script src="js/three-kit.js?v=14"></script>
+<script src="js/world3d.js?v=14"></script>
+<script src="js/avatar.js?v=14"></script>
+<script src="js/catalog.js?v=14"></script>
+<script src="js/rewards.js?v=14"></script>
+<script src="js/render.js?v=14"></script>
+<script src="js/game.js?v=14"></script>
+<script src="js/games-hub.js?v=14"></script>
+<script src="js/creator.js?v=14"></script>
+<script src="js/devconsole.js?v=14"></script>
+<script src="js/app.js?v=14"></script>
 </body>
 </html>

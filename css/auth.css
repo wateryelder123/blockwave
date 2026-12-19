@@ -57,6 +57,7 @@
 .auth-tab.active { color: #fff; }
 .auth-tab-ink { position: absolute; z-index: 1; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 11px; background: linear-gradient(100deg, #4f6bff, #8a5cff); box-shadow: 0 10px 22px -10px rgba(110, 100, 255, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.3); transition: transform 0.38s var(--spring); }
 .auth-tabs[data-active="signup"] .auth-tab-ink { transform: translateX(100%); }
+.auth-form[hidden] { display: none !important; }
 .auth-form { display: flex; flex-direction: column; gap: 0; animation: formIn 0.4s var(--ease) both; }
 .auth-form h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
 .auth-form > .muted { font-size: 13px; margin-bottom: 20px; }
