@@ -117,7 +117,9 @@
       const badgeCls = isCustom ? "community" : (g.badgeClass || "");
       const badgeTxt = isCustom ? "COMMUNITY" : (g.badge || "PLAY");
       const rating = isCustom ? (g.plays ? Math.min(99, Math.round((g.likes || 0) / Math.max(1, g.plays) * 100)) : 95) : (g.rating || 92);
-      const players = isCustom ? `${g.plays || 0} plays` : `${g.players || "1K"}`;
+      const roomKey = isCustom ? `custom_${g.id}` : g.id;
+      const liveCount = (window.Multiplayer && window.Multiplayer.getPlayingCount) ? window.Multiplayer.getPlayingCount(roomKey) : 0;
+      const players = `${liveCount} playing`;
       const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
       return `<div class="game-card" data-launch="${isCustom ? "custom" : g.id}" ${isCustom ? `data-ugid="${esc(g.id)}"` : ""} role="button" tabindex="0">
         <div class="gc-thumb">
@@ -247,6 +249,45 @@
       }
     },
 
+    _getVisits(id, isCustom, g) {
+      if (isCustom) return (g && g.plays) || 0;
+      try {
+        const m = JSON.parse(localStorage.getItem("blockwave_visits_v1") || "{}");
+        return m[id] || 0;
+      } catch (e) { return 0; }
+    },
+    _bumpVisit(id, isCustom) {
+      if (isCustom) return;
+      try {
+        const m = JSON.parse(localStorage.getItem("blockwave_visits_v1") || "{}");
+        m[id] = (m[id] || 0) + 1;
+        localStorage.setItem("blockwave_visits_v1", JSON.stringify(m));
+      } catch (e) {}
+    },
+    openGameDetails(mode, ugid) {
+      const isCustom = mode === "custom";
+      const g = isCustom ? Store.getUserGame(ugid) : (D.GAMES || []).find(x => x.id === mode);
+      if (!g) { window.GamesHub.open(mode, ugid); return; }
+      const modal = document.getElementById("gameDetailsModal");
+      if (!modal) { window.GamesHub.open(mode, ugid); return; }
+      const roomKey = isCustom ? `custom_${g.id}` : g.id;
+      const liveCount = (window.Multiplayer && window.Multiplayer.getPlayingCount) ? window.Multiplayer.getPlayingCount(roomKey) : 0;
+      const visits = this._getVisits(g.id, isCustom, g);
+      document.getElementById("gdTitle").textContent = g.title || "Game";
+      document.getElementById("gdThumb").innerHTML = this._gameThumbSvg(g);
+      document.getElementById("gdDesc").textContent = g.desc || g.tagline || "";
+      document.getElementById("gdPlaying").textContent = liveCount;
+      document.getElementById("gdVisits").textContent = visits.toLocaleString();
+      document.getElementById("gdGenre").textContent = g.genre || (g.mode === "collector" ? "Rush" : "Obby");
+      const playBtn = document.getElementById("gdPlayBtn");
+      playBtn.onclick = () => {
+        modal.hidden = true;
+        this._bumpVisit(g.id, isCustom);
+        window.GamesHub.open(mode, ugid);
+      };
+      modal.hidden = false;
+    },
+
     _bindGameCards(root) {
       root.querySelectorAll("[data-uglike]").forEach(btn => {
         btn.addEventListener("click", (e) => {
@@ -264,9 +305,7 @@
       });
       root.querySelectorAll(".game-card").forEach(card => {
         const launch = () => {
-          const mode = card.dataset.launch;
-          const ugid = card.dataset.ugid;
-          window.GamesHub.open(mode, ugid);
+          this.openGameDetails(card.dataset.launch, card.dataset.ugid);
         };
         card.addEventListener("click", launch);
         card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); launch(); } });
@@ -677,6 +716,8 @@
       if (openInboxBtn2) openInboxBtn2.addEventListener("click", () => this.openInbox());
       const closeInboxBtn = document.getElementById("inboxCloseBtn");
       if (closeInboxBtn) closeInboxBtn.addEventListener("click", () => this.closeInbox());
+      const gdCloseBtn = document.getElementById("gdCloseBtn");
+      if (gdCloseBtn) gdCloseBtn.addEventListener("click", () => { document.getElementById("gameDetailsModal").hidden = true; });
       const inboxSendForm = document.getElementById("inboxSendForm");
       if (inboxSendForm) {
         inboxSendForm.addEventListener("submit", async (e) => {

@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Blockwave — Play. Create. Survive.</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=18">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=19">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#7a5cff">
-<link rel="stylesheet" href="css/style.css?v=18">
-<link rel="stylesheet" href="css/auth.css?v=18">
-<link rel="stylesheet" href="css/game.css?v=18">
-<link rel="stylesheet" href="css/platform.css?v=18">
+<link rel="stylesheet" href="css/style.css?v=19">
+<link rel="stylesheet" href="css/auth.css?v=19">
+<link rel="stylesheet" href="css/game.css?v=19">
+<link rel="stylesheet" href="css/platform.css?v=19">
 </head>
 <body>
 <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -632,6 +632,33 @@
   </form>
 </div>
 
+<!-- ============================== GAME DETAILS MODAL ============================== -->
+<div class="chat-drawer" id="gameDetailsModal" hidden role="dialog" aria-label="Game details" style="left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 28px));height:auto;max-height:90vh;z-index:920">
+  <div class="dev-head">
+    <span class="dev-head-title"><span data-icon="gamepad"></span><span id="gdTitle">Game</span></span>
+    <button class="dev-close" id="gdCloseBtn" aria-label="Close details"><span data-icon="x"></span></button>
+  </div>
+  <div id="gdThumb" style="height:170px;overflow:hidden"></div>
+  <div style="padding:16px;display:flex;flex-direction:column;gap:12px">
+    <p id="gdDesc" class="muted" style="font-size:13.5px;line-height:1.5"></p>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center">
+      <div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid var(--stroke)">
+        <small class="muted" style="display:block;font-size:10.5px;font-weight:700">ACTIVE</small>
+        <b id="gdPlaying" style="font-size:16px;color:#5ce0a5">0</b>
+      </div>
+      <div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid var(--stroke)">
+        <small class="muted" style="display:block;font-size:10.5px;font-weight:700">VISITS</small>
+        <b id="gdVisits" style="font-size:16px">0</b>
+      </div>
+      <div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid var(--stroke)">
+        <small class="muted" style="display:block;font-size:10.5px;font-weight:700">GENRE</small>
+        <b id="gdGenre" style="font-size:13px;color:#b9adff">Obby</b>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-lg btn-block" id="gdPlayBtn" style="background:linear-gradient(100deg,#22c55e,#10b981)"><span data-icon="play"></span>Play</button>
+  </div>
+</div>
+
 <!-- ============================== FRIEND INBOX DRAWER ============================== -->
 <div class="chat-drawer" id="inboxDrawer" hidden role="dialog" aria-label="Friend Requests Inbox" style="left:auto;right:18px;border-color:rgba(157,140,255,0.5)">
   <div class="dev-head">
@@ -669,23 +696,23 @@
 <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase-client.js?v=18"></script>
-<script src="js/filter.js?v=18"></script>
-<script src="js/multiplayer.js?v=18"></script>
-<script src="js/icons.js?v=18"></script>
-<script src="js/data.js?v=18"></script>
-<script src="js/store.js?v=18"></script>
-<script src="js/vendor/three.min.js?v=18"></script>
-<script src="js/three-kit.js?v=18"></script>
-<script src="js/world3d.js?v=18"></script>
-<script src="js/avatar.js?v=18"></script>
-<script src="js/catalog.js?v=18"></script>
-<script src="js/rewards.js?v=18"></script>
-<script src="js/render.js?v=18"></script>
-<script src="js/game.js?v=18"></script>
-<script src="js/games-hub.js?v=18"></script>
-<script src="js/creator.js?v=18"></script>
-<script src="js/devconsole.js?v=18"></script>
-<script src="js/app.js?v=18"></script>
+<script src="js/supabase-client.js?v=19"></script>
+<script src="js/filter.js?v=19"></script>
+<script src="js/multiplayer.js?v=19"></script>
+<script src="js/icons.js?v=19"></script>
+<script src="js/data.js?v=19"></script>
+<script src="js/store.js?v=19"></script>
+<script src="js/vendor/three.min.js?v=19"></script>
+<script src="js/three-kit.js?v=19"></script>
+<script src="js/world3d.js?v=19"></script>
+<script src="js/avatar.js?v=19"></script>
+<script src="js/catalog.js?v=19"></script>
+<script src="js/rewards.js?v=19"></script>
+<script src="js/render.js?v=19"></script>
+<script src="js/game.js?v=19"></script>
+<script src="js/games-hub.js?v=19"></script>
+<script src="js/creator.js?v=19"></script>
+<script src="js/devconsole.js?v=19"></script>
+<script src="js/app.js?v=19"></script>
 </body>
 </html>

@@ -76,6 +76,14 @@
       return this.onlineUsers[String(username).toLowerCase()] || null;
     },
 
+    getPlayingCount(roomKey) {
+      let count = 0;
+      Object.values(this.onlineUsers || {}).forEach(p => {
+        if (p && p.game === roomKey) count++;
+      });
+      return count;
+    },
+
     /* ------------------------- In-game 3D room ------------------------- */
     joinRoom(roomKey, gameTitle, onPeersChanged) {
       const client = sb();

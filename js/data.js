@@ -272,43 +272,43 @@
   const GAMES = [
     {
       id: "flood", title: "Survive the Flood", genre: "Survival", genreKey: "survival",
-      tagline: "Outrun the rising water", rating: 96, players: "12.8K", badge: "LIVE EVENT", badgeClass: "hot",
+      tagline: "Outrun the rising water", rating: 96, players: "0", badge: "LIVE EVENT", badgeClass: "hot",
       desc: "Climb five storm-swept 3D arenas while the flood rises, peaks and drains. Double-jump, grab coins and ride geysers to the top.",
       reward: "Up to 90 coins + 3 gems per clear", accent: "#0b7bd6"
     },
     {
       id: "simulator", title: "Gem Rush Simulator", genre: "Simulator", genreKey: "simulator",
-      tagline: "Vacuum up coins, buy upgrades, break the economy", rating: 92, players: "8.4K", badge: "NEW", badgeClass: "new",
+      tagline: "Vacuum up coins, buy upgrades, break the economy", rating: 92, players: "0", badge: "NEW", badgeClass: "new",
       desc: "Sprint around a floating 3D lab hoovering up coins and gems. Spend your haul on Bigger Bags, Turbo Boots, Coin Magnet and Gem Luck upgrades.",
       reward: "Every pickup pays real coins — gems too", accent: "#129d6b"
     },
     {
       id: "obby", title: "Sky Steps Obby", genre: "Obby", genreKey: "obby",
-      tagline: "Climb the floating tower to the golden summit", rating: 89, players: "6.1K", badge: "HOT", badgeClass: "new",
+      tagline: "Climb the floating tower to the golden summit", rating: 89, players: "0", badge: "HOT", badgeClass: "new",
       desc: "Leap up 13 colorful, drifting platforms above the clouds. Time your double jumps, hit checkpoints and grab the trophy at the top.",
       reward: "First clear: 120 coins + 3 gems", accent: "#e8720c"
     },
     {
       id: "tycoon", title: "Block Tycoon", genre: "Tycoon", genreKey: "tycoon",
-      tagline: "Build droppers, print coins, get rich", rating: 91, players: "5.3K", badge: "CLASSIC", badgeClass: "new",
+      tagline: "Build droppers, print coins, get rich", rating: 91, players: "0", badge: "CLASSIC", badgeClass: "new",
       desc: "Buy and upgrade coin droppers on your own floating 3D base. Loose coins drift right into your pockets — reinvest them and watch the numbers snowball.",
       reward: "Passive coin droppers — gems from the Gem Press", accent: "#c98a00"
     },
     {
       id: "arena", title: "Laser Arena 3D", genre: "Survival", genreKey: "survival",
-      tagline: "Neon cyber arena with jump pads & energy orbs", rating: 94, players: "9.2K", badge: "3D LIVE", badgeClass: "hot",
+      tagline: "Neon cyber arena with jump pads & energy orbs", rating: 94, players: "0", badge: "3D LIVE", badgeClass: "hot",
       desc: "Drop into a glowing 3D multiplayer arena! Bounce off launch pads, weave around neon cover pillars, collect energy orbs, and out-jump your friends.",
       reward: "Live energy orbs & multiplayer action", accent: "#e879f9"
     },
     {
       id: "hangout", title: "Island Hangout 3D", genre: "Hangout", genreKey: "hangout",
-      tagline: "Chill sunset island with campfire & lookout tower", rating: 97, players: "14.5K", badge: "SOCIAL", badgeClass: "new",
+      tagline: "Chill sunset island with campfire & lookout tower", rating: 97, players: "0", badge: "SOCIAL", badgeClass: "new",
       desc: "Explore a cozy floating 3D sunset island with friends! Climb the lookout tower, relax by the glowing campfire, and show off your avatar.",
       reward: "Social hangout · live 3D multiplayer", accent: "#fb923c"
     },
     {
       id: "parkour", title: "Rainbow Parkour 3D", genre: "Obby", genreKey: "obby",
-      tagline: "Climb the spiral rainbow tower in the clouds", rating: 95, players: "10.8K", badge: "HOT", badgeClass: "hot",
+      tagline: "Climb the spiral rainbow tower in the clouds", rating: 95, players: "0", badge: "HOT", badgeClass: "hot",
       desc: "Sprint and leap up a giant 3D spiral rainbow tower with drifting platforms, speed jumps, and a golden crown at the summit!",
       reward: "Summit reward: 150 coins + 4 gems", accent: "#38bdf8"
     }
