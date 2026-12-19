@@ -70,6 +70,10 @@
       r.shadowMap.enabled = true;
       r.shadowMap.type = T.PCFSoftShadowMap;
       if ("outputEncoding" in r) r.outputEncoding = T.sRGBEncoding;
+      if ("toneMapping" in r && T.ACESFilmicToneMapping != null) {
+        r.toneMapping = T.ACESFilmicToneMapping;
+        r.toneMappingExposure = 1.08;
+      }
       return r;
     } catch (e) { return null; }
   }
@@ -143,6 +147,25 @@
       add(box(0.53, 0.125, 0.02, neon(c, 0.95), 0, 0.06, z + 0.06));
       add(box(0.07, 0.13, 0.02, std("#0d1117"), -0.1, 0.06, z + 0.072));
       add(box(0.07, 0.13, 0.02, std("#0d1117"), 0.1, 0.06, z + 0.072));
+    } else if (f.style === "wink") {
+      eye(-0.14);
+      add(box(0.14, 0.04, 0.035, dark, 0.14, 0.06, z));
+      add(box(0.22, 0.045, 0.035, dark, 0, -0.17, z));
+    } else if (f.style === "surprised") {
+      eye(-0.14); eye(0.14);
+      add(new T.Mesh(new T.CylinderGeometry(0.065, 0.065, 0.04, 14), dark)).rotation.x = Math.PI / 2;
+      g.children[g.children.length - 1].position.set(0, -0.16, z);
+    } else if (f.style === "cat") {
+      eye(-0.14, 0.03); eye(0.14, 0.03);
+      add(box(0.18, 0.04, 0.035, dark, 0, -0.14, z));
+    } else if (f.style === "glitch") {
+      add(box(0.14, 0.09, 0.035, neon(f.color || "#0ea5e9", 0.9), -0.14, 0.06, z));
+      add(box(0.14, 0.09, 0.035, neon("#ec4899", 0.9), 0.14, 0.06, z));
+      add(box(0.2, 0.04, 0.035, dark, 0, -0.16, z));
+    } else if (f.style === "gold") {
+      add(box(0.09, 0.12, 0.035, neon(f.color || "#fbbf24", 0.8), -0.14, 0.05, z));
+      add(box(0.09, 0.12, 0.035, neon(f.color || "#fbbf24", 0.8), 0.14, 0.05, z));
+      add(box(0.22, 0.045, 0.035, neon("#f59e0b", 0.4), 0, -0.16, z));
     } else {
       eye(-0.14); eye(0.14);
       add(box(0.2, 0.045, 0.035, dark, 0, -0.17, z));
@@ -202,6 +225,16 @@
       prop.add(box(0.13, 0.035, 0.86, cm, 0, 0, 0));
       prop.add(cyl(0.06, 0.06, 0.07, 10, std("#c9d2de", { metalness: 0.5, roughness: 0.3 }), 0, 0, 0));
       g.add(prop); g.userData.propeller = prop;
+    } else if (hat.style === "viking") {
+      add(box(0.68, 0.24, 0.68, std(c, { metalness: 0.55, roughness: 0.35 }), 0, 0.08, 0));
+      [-1, 1].forEach(s => {
+        const h = add(new T.Mesh(new T.ConeGeometry(0.09, 0.38, 8), am));
+        h.position.set(s * 0.42, 0.2, 0); h.rotation.z = s * -0.8;
+      });
+    } else if (hat.style === "wizard") {
+      add(cyl(0.56, 0.56, 0.05, 24, cm, 0, 0.02, 0));
+      add(new T.Mesh(new T.ConeGeometry(0.32, 0.78, 20), cm)).position.set(0, 0.42, 0);
+      add(new T.Mesh(new T.OctahedronGeometry(0.06, 0), neon(a, 0.9))).position.set(0, 0.82, 0);
     }
     return g;
   }
@@ -257,6 +290,26 @@
         rig.add(w); wings.push({ g: w, side });
       });
       return { wings };
+    } else if (back.style === "cape") {
+      add(box(0.76, 0.92, 0.06, cm, 0, y - 0.1, -0.25));
+      add(box(0.8, 0.08, 0.08, am, 0, y + 0.35, -0.25));
+    } else if (back.style === "sword" || back.style === "greatsword") {
+      const big = back.style === "greatsword";
+      const sw = new T.Group();
+      sw.position.set(0, y + 0.05, -0.28);
+      sw.rotation.z = -0.68;
+      sw.add(box(big ? 0.16 : 0.11, big ? 1.45 : 1.05, 0.06, big ? neon(a, 0.65) : cm, 0, big ? 0.48 : 0.35, 0));
+      sw.add(box(big ? 0.48 : 0.34, 0.09, 0.09, std(a, { metalness: 0.6, roughness: 0.3 }), 0, -0.18, 0));
+      sw.add(box(0.09, 0.28, 0.08, std("#1e293b"), 0, -0.34, 0));
+      rig.add(sw);
+    } else if (back.style === "guitar") {
+      const gt = new T.Group(); gt.position.set(0, y + 0.02, -0.28); gt.rotation.z = -0.5;
+      gt.add(box(0.1, 0.95, 0.06, std("#1e293b"), 0, 0.3, 0));
+      gt.add(box(0.38, 0.48, 0.1, cm, 0, -0.12, 0));
+      rig.add(gt);
+    } else if (back.style === "shield") {
+      add(box(0.62, 0.72, 0.09, cm, 0, y, -0.28));
+      add(box(0.28, 0.28, 0.11, neon(a, 0.55), 0, y, -0.29));
     }
     return null;
   }
@@ -373,7 +426,83 @@
     hatG.position.set(0, DIM.HEAD_TOP, 0);
     rig.add(hatG);
 
+    // 3D hair
+    if (L.hair && typeof L.hair === "object") {
+      const hc = std(L.hair.color || "#3b2419", { roughness: 0.72 });
+      const ha = std(L.hair.accent || "#6e4733", { roughness: 0.65 });
+      if (L.hair.style === "spiky") {
+        headG.add(box(0.66, 0.16, 0.66, hc, 0, 0.28, 0));
+        [[-0.2, 0.42, 0], [0, 0.48, 0], [0.2, 0.42, 0]].forEach(([x, yy, z]) => {
+          const sp = new T.Mesh(new T.ConeGeometry(0.12, 0.28, 5), ha);
+          sp.position.set(x, yy, z); headG.add(sp);
+        });
+      } else if (L.hair.style === "bob") {
+        headG.add(box(0.68, 0.22, 0.68, hc, 0, 0.24, 0));
+        headG.add(box(0.7, 0.48, 0.28, hc, 0, 0.02, -0.2));
+      } else if (L.hair.style === "afro") {
+        const af = new T.Mesh(new T.SphereGeometry(0.46, 18, 14), hc);
+        af.position.set(0, 0.22, -0.04); headG.add(af);
+      } else if (L.hair.style === "ponytail") {
+        headG.add(box(0.64, 0.18, 0.64, hc, 0, 0.26, 0));
+        headG.add(box(0.24, 0.5, 0.24, hc, 0, 0.02, -0.44));
+      }
+    }
+
+    // 3D accessories (including Inferno Horns + orbiting fireball!)
+    let orbitFire = null;
+    if (L.accessory && typeof L.accessory === "object") {
+      const acc = L.accessory;
+      const ac = std(acc.color || "#1e293b", { roughness: 0.45, metalness: 0.35 });
+      const aa = neon(acc.accent || "#4fe3e0", 0.75);
+      if (acc.style === "headphones") {
+        headG.add(box(0.74, 0.07, 0.14, ac, 0, 0.34, 0));
+        headG.add(box(0.1, 0.26, 0.22, ac, -0.35, 0.02, 0));
+        headG.add(box(0.1, 0.26, 0.22, ac, 0.35, 0.02, 0));
+        headG.add(box(0.12, 0.18, 0.14, aa, -0.36, 0.02, 0));
+        headG.add(box(0.12, 0.18, 0.14, aa, 0.36, 0.02, 0));
+      } else if (acc.style === "scarf") {
+        rig.add(box(0.78, 0.15, 0.48, ac, 0, DIM.NECK_Y - 0.02, 0));
+        rig.add(box(0.16, 0.36, 0.1, aa, 0.18, DIM.NECK_Y - 0.22, 0.24));
+      } else if (acc.style === "catears") {
+        [-0.22, 0.22].forEach(x => {
+          const e = new T.Mesh(new T.ConeGeometry(0.12, 0.28, 4), ac);
+          e.position.set(x, 0.42, 0); headG.add(e);
+        });
+      } else if (acc.style === "chain") {
+        rig.add(box(0.36, 0.06, 0.06, neon(acc.color || "#ffd34d", 0.4), 0, DIM.NECK_Y - 0.14, 0.23));
+        const pend = new T.Mesh(new T.OctahedronGeometry(0.08, 0), aa);
+        pend.position.set(0, DIM.NECK_Y - 0.24, 0.25);
+        rig.add(pend);
+      } else if (acc.style === "horns" || acc.style === "inferno_horns") {
+        const hm = acc.style === "inferno_horns" ? neon(acc.color || "#dc2626", 0.9) : neon(acc.color || "#7de8ff", 0.7);
+        [-1, 1].forEach(s => {
+          const h = new T.Mesh(new T.ConeGeometry(0.09, 0.48, 8), hm);
+          h.position.set(s * 0.3, 0.44, 0.04); h.rotation.z = s * -0.45; headG.add(h);
+        });
+        if (acc.style === "inferno_horns") {
+          orbitFire = new T.Group();
+          const fb = new T.Mesh(new T.SphereGeometry(0.15, 12, 10), neon("#ff5722", 1.5));
+          fb.position.set(0.82, 0.15, 0);
+          orbitFire.add(fb);
+          const trail = new T.Mesh(new T.SphereGeometry(0.09, 8, 8), neon("#fde047", 1.2));
+          trail.position.set(0.76, 0.14, -0.22);
+          orbitFire.add(trail);
+          headG.add(orbitFire);
+        }
+      } else if (acc.style === "auraring") {
+        const ring = new T.Mesh(new T.TorusGeometry(0.56, 0.04, 10, 32), neon(acc.color || "#a855f7", 1.0));
+        ring.rotation.x = Math.PI / 2;
+        headG.add(ring);
+        orbitFire = ring;
+      } else if (acc.style === "mask") {
+        headG.add(box(0.62, 0.24, 0.1, ac, 0, -0.14, DIM.HEAD / 2 + 0.02));
+      } else if (acc.style === "bowtie") {
+        rig.add(box(0.28, 0.1, 0.06, ac, 0, DIM.NECK_Y - 0.08, 0.23));
+      }
+    }
+
     const parts = { armL, armR, legL, legR, head: headG, torso, rig };
+    if (orbitFire) parts.orbitFire = orbitFire;
     if (hatG.userData.propeller) parts.propeller = hatG.userData.propeller;
     if (hatG.userData.halo) { parts.halo = hatG.userData.halo; parts.haloBaseY = hatG.userData.haloBaseY || 0.44; }
     if (backExtra && backExtra.flames) parts.flames = backExtra.flames;
@@ -417,6 +546,9 @@
       const flap = Math.sin(t * 3.6) * 0.2 + (moving || !grounded ? 0.12 : 0);
       p.wings[0].g.rotation.z = 0.15 + flap;
       p.wings[1].g.rotation.z = -0.15 - flap;
+    }
+    if (p.orbitFire) {
+      p.orbitFire.rotation.y += dt * 3.2;
     }
   }
 

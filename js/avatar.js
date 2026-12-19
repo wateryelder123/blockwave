@@ -83,6 +83,10 @@
       case "auraring": return `
         <ellipse cx="0" cy="-6" rx="52" ry="18" fill="none" stroke="${c}" stroke-width="5" opacity=".75"/>
         <ellipse cx="0" cy="-6" rx="46" ry="13" fill="none" stroke="${a}" stroke-width="2" opacity=".9"/>`;
+      case "inferno_horns": return `
+        <path d="M-28 -26 Q-58 -48 -52 -78 Q-32 -54 -14 -34 Z" fill="${c}" stroke="${a}" stroke-width="3"/>
+        <path d="M28 -26 Q58 -48 52 -78 Q32 -54 14 -34 Z" fill="${c}" stroke="${a}" stroke-width="3"/>
+        <circle cx="44" cy="-12" r="9" fill="#ff5722" opacity=".85"/><circle cx="44" cy="-12" r="5" fill="#fde047"/>`;
       default: return "";
     }
   }
@@ -173,6 +177,21 @@
         <rect x="-34" y="-14" width="68" height="8" rx="4" fill="rgba(255,255,255,.14)"/>
         <path d="M-7 18 L7 18" stroke="#3a2a24" stroke-width="4" stroke-linecap="round"/>`;
     }
+    if (s === "wink") {
+      return `<ellipse cx="-18" cy="-2" rx="6" ry="8.5" fill="#2c2420"/><path d="M10 -2 Q18 -9 26 -2" stroke="#2c2420" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M-14 16 Q0 27 14 16" stroke="#3a2a24" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+    }
+    if (s === "surprised") {
+      return `<ellipse cx="-18" cy="-4" rx="6.5" ry="9" fill="#2c2420"/><ellipse cx="18" cy="-4" rx="6.5" ry="9" fill="#2c2420"/><ellipse cx="0" cy="17" rx="8" ry="10" fill="#2c2420"/>`;
+    }
+    if (s === "cat") {
+      return `<ellipse cx="-17" cy="-2" rx="5.5" ry="7.5" fill="#2c2420"/><ellipse cx="17" cy="-2" rx="5.5" ry="7.5" fill="#2c2420"/><path d="M-11 14 Q-5 22 0 14 Q5 22 11 14" stroke="#3a2a24" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    }
+    if (s === "glitch") {
+      return `<rect x="-28" y="-10" width="18" height="12" fill="${f.color || "#0ea5e9"}"/><rect x="10" y="-10" width="18" height="12" fill="#ec4899"/><path d="M-14 16 H14" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round"/>`;
+    }
+    if (s === "gold") {
+      return `<ellipse cx="-18" cy="-2" rx="6.5" ry="8.5" fill="${f.color || "#fbbf24"}" stroke="#92400e" stroke-width="2"/><ellipse cx="18" cy="-2" rx="6.5" ry="8.5" fill="${f.color || "#fbbf24"}" stroke="#92400e" stroke-width="2"/><path d="M-12 17 Q4 24 18 12" stroke="#92400e" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+    }
     return `
       <ellipse cx="-18" cy="-2" rx="6" ry="8.5" fill="#2c2420"/><ellipse cx="18" cy="-2" rx="6" ry="8.5" fill="#2c2420"/>
       <circle cx="-16" cy="-5" r="2.2" fill="#fff"/><circle cx="20" cy="-5" r="2.2" fill="#fff"/>
@@ -254,6 +273,12 @@
       case "shield": return `
         <path d="M-38 -36 L38 -36 L32 16 Q0 52 -32 16 Z" fill="${c}" stroke="${a}" stroke-width="4" stroke-linejoin="round"/>
         <path d="M-18 -8 Q0 -22 18 -8 Q0 6 -18 -8 Z" fill="${a}" opacity=".9"/>`;
+      case "greatsword": return `
+        <g transform="rotate(-40)">
+          <rect x="-10" y="-88" width="20" height="84" rx="4" fill="${c}" stroke="${a}" stroke-width="4"/>
+          <rect x="-26" y="-8" width="52" height="11" rx="4" fill="${a}"/>
+          <rect x="-7" y="2" width="14" height="24" rx="3" fill="#0f172a"/>
+        </g>`;
       default: return "";
     }
   }

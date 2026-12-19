@@ -63,6 +63,21 @@
     { id: "visor", name: "Robo Visor", category: "faces", slot: "face", rarity: "legendary", price: { currency: "gems", amount: 45 }, featured: true,
       desc: "A scanning neon visor. It sees water levels in slow motion.",
       look: { style: "visor", color: "#39ffd0" } },
+    { id: "face_wink", name: "Cheeky Wink", category: "faces", slot: "face", rarity: "common", price: { currency: "coins", amount: 110 }, featured: false,
+      desc: "A playful wink that says 'ez obby'.",
+      look: { style: "wink" } },
+    { id: "face_surprised", name: "Whoa!", category: "faces", slot: "face", rarity: "common", price: { currency: "coins", amount: 120 }, featured: false,
+      desc: "Wide eyes and an O-mouth for massive jumps.",
+      look: { style: "surprised" } },
+    { id: "face_cat", name: ":3 Kitty", category: "faces", slot: "face", rarity: "rare", price: { currency: "coins", amount: 240 }, featured: false,
+      desc: "Cute whiskers and a classic :3 smile.",
+      look: { style: "cat" } },
+    { id: "face_glitch", name: "Cyber Glitch", category: "faces", slot: "face", rarity: "epic", price: { currency: "gems", amount: 19 }, featured: true,
+      desc: "Digital pixel eyes crackling with neon energy.",
+      look: { style: "glitch", color: "#0ea5e9" } },
+    { id: "face_gold", name: "Midas Smirk", category: "faces", slot: "face", rarity: "legendary", price: { currency: "gems", amount: 40 }, featured: false,
+      desc: "Solid gold sparkling eyes with an unstoppable grin.",
+      look: { style: "gold", color: "#fbbf24" } },
 
     // ---------------- SHIRTS ----------------
     { id: "wave_tee", name: "Wave Tee", category: "shirts", slot: "shirt", rarity: "common", price: { currency: "coins", amount: 120 }, featured: true,
@@ -106,6 +121,9 @@
     { id: "back_shield", name: "Wave Shield", category: "back", slot: "back", rarity: "epic", price: { currency: "gems", amount: 24 }, featured: false,
       desc: "Glowing ocean-blue shield embossed with the Blockwave crest.",
       look: { style: "shield", color: "#0284c7", accent: "#7de8ff" } },
+    { id: "back_shadow_blade", name: "Ember Greatsword", category: "back", slot: "back", rarity: "legendary", price: { currency: "gems", amount: 180 }, featured: true,
+      desc: "ULTRA RARE — Giant molten greatsword with a glowing ember edge in 3D.",
+      look: { style: "greatsword", color: "#1e293b", accent: "#ff5722" } },
 
     // ---------------- HAIR ----------------
     { id: "hair_spiky", name: "Spiky Hero Hair", category: "hair", slot: "hair", rarity: "common", price: { currency: "coins", amount: 120 }, featured: true,
@@ -158,6 +176,9 @@
     { id: "acc_halo_ring", name: "Neon Aura Ring", category: "accessories", slot: "accessory", rarity: "legendary", price: { currency: "gems", amount: 52 }, featured: true,
       desc: "A floating energy halo orbiting right around your head.",
       look: { style: "auraring", color: "#a855f7", accent: "#7de8ff" } },
+    { id: "acc_inferno_horns", name: "Inferno Horns", category: "accessories", slot: "accessory", rarity: "legendary", price: { currency: "gems", amount: 250 }, featured: true,
+      desc: "ULTRA RARE — Blazing crimson horns with a LIVE orbiting fireball trail in 3D!",
+      look: { style: "inferno_horns", color: "#dc2626", accent: "#fb923c", effect: "fireball" } },
 
     // ---------------- TRAILS ----------------
     { id: "bubbles", name: "Bubble Trail", category: "trails", slot: "trail", rarity: "common", price: { currency: "coins", amount: 180 }, featured: false,

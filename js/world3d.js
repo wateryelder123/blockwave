@@ -50,6 +50,10 @@
     lavaObj: null,
     magnetRing: null,
     remotePlayers: {},  // id -> { mesh, x, y, z, yaw, moving, grounded, eqKey }
+    clouds: [],
+    campfireFlames: [],
+    campfireLight: null,
+    chatBubbles: [],    // { sprite, targetMesh, age, maxAge }
     keys: {},
     won: false,
     timer: 0,
@@ -72,7 +76,43 @@
         if (!this.renderer) return false;
       }
       this._bindInput();
+      if (!this._chatBubbleBound) {
+        this._chatBubbleBound = true;
+        window.addEventListener("bw:gamechat", (e) => {
+          if (!this.active) return;
+          const d = e.detail || {};
+          this.showChatBubble(d.username, d.text, !!d.isSelf);
+        });
+      }
       return true;
+    },
+
+    showChatBubble(username, text, isSelf) {
+      if (!this.scene) return;
+      const T = B.T;
+      let targetMesh = isSelf ? this.player : null;
+      if (!targetMesh && this.remotePlayers) {
+        const peer = Object.values(window.Multiplayer ? window.Multiplayer.peers : {}).find(p => p && p.username === username);
+        if (peer && this.remotePlayers[peer.id]) targetMesh = this.remotePlayers[peer.id].mesh;
+      }
+      if (!targetMesh) return;
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 112;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+      ctx.beginPath(); ctx.roundRect(16, 12, 480, 76, 22); ctx.fill();
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.18)"; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "700 28px Segoe UI, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      const clipped = String(text || "").slice(0, 32);
+      ctx.fillText(clipped, 256, 50);
+      const tex = new T.CanvasTexture(c);
+      const mat = new T.SpriteMaterial({ map: tex, transparent: true, opacity: 1, depthTest: false });
+      const sp = new T.Sprite(mat);
+      sp.scale.set(3.8, 0.85, 1);
+      this.scene.add(sp);
+      this.chatBubbles.push({ sprite: sp, targetMesh, age: 0, maxAge: 5.0 });
     },
 
     _bindInput() {
@@ -265,13 +305,35 @@
       const sun = new T.DirectionalLight(0xffffff, 1.05);
       sun.position.set(16, 28, 18);
       sun.castShadow = true;
-      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.bias = -0.0004;
       sun.shadow.camera.near = 2;
-      sun.shadow.camera.far = 90;
-      const sc = 28;
+      sun.shadow.camera.far = 110;
+      const sc = 46;
       sun.shadow.camera.left = -sc; sun.shadow.camera.right = sc;
       sun.shadow.camera.top = sc; sun.shadow.camera.bottom = -sc;
       scene.add(sun);
+
+      // cool rim light for richer atmospheric depth
+      const rim = new T.DirectionalLight(0x93c5fd, 0.38);
+      rim.position.set(-22, 14, -20);
+      scene.add(rim);
+
+      // fluffy drifting 3D clouds
+      this.clouds = [];
+      const cloudMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0.0, transparent: true, opacity: 0.88 });
+      for (let i = 0; i < 12; i++) {
+        const cg = new T.Group();
+        cg.add(B.box(6 + (i % 3) * 2.5, 1.4, 4 + (i % 2) * 1.5, cloudMat, 0, 0, 0));
+        cg.add(B.box(3.5, 1.2, 3, cloudMat, 1.8, 0.9, 0.4));
+        cg.add(B.box(3, 1.0, 2.5, cloudMat, -1.9, 0.7, -0.3));
+        cg.position.set((Math.random() - 0.5) * 95, 22 + Math.random() * 12, (Math.random() - 0.5) * 95);
+        scene.add(cg);
+        this.clouds.push({ g: cg, spd: 0.4 + Math.random() * 0.5 });
+      }
+      this.campfireFlames = [];
+      this.campfireLight = null;
+      this.chatBubbles = [];
 
       // player 3D character using equipped look!
       const look = window.Avatar ? Avatar.lookFor(Store.state ? Store.state.equipped : {}) : D.DEFAULT_LOOK;
@@ -439,34 +501,88 @@
 
     _buildHangout() {
       const T = B.T;
-      // lush floating sunset island
-      this._addPlat(0, -0.8, 0, 44, 1.6, 44, 0x3ca370);
-      this._addPlat(0, -2.1, 0, 38, 1.5, 38, 0x8a5a3c);
-      // glowing campfire in the center
-      const fire = new T.Mesh(new T.ConeGeometry(0.9, 1.9, 8), B.neon(0xff7a2f, 1.2));
-      fire.position.set(0, 1.0, 0); this.scene.add(fire);
-      const fireLight = new T.PointLight(0xff8a3d, 1.4, 24);
-      fireLight.position.set(0, 2.6, 0); this.scene.add(fireLight);
-      // log benches around campfire
-      [[-3.2, 0], [3.2, 0], [0, -3.2], [0, 3.2]].forEach(([x, z]) => {
+      // wide shimmering ocean surrounding the island
+      const ocean = new T.Mesh(
+        new T.PlaneGeometry(240, 240),
+        new T.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.22, metalness: 0.35, transparent: true, opacity: 0.88 })
+      );
+      ocean.rotation.x = -Math.PI / 2; ocean.position.y = -2.2;
+      this.scene.add(ocean);
+
+      // HUGE 84x84 lush sunset island + sandy shore + dirt cliff
+      this._addPlat(0, -0.8, 0, 84, 1.6, 84, 0x3f9f5f);
+      this._addPlat(0, -1.85, 0, 92, 0.9, 92, 0xe8c78b);
+      this._addPlat(0, -2.9, 0, 80, 1.6, 80, 0x7a5136);
+
+      // Detailed stone-ring campfire with crossed logs + layered animated flames!
+      const stoneM = B.std(0x64748b, { roughness: 0.9 });
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const st = new T.Mesh(new T.DodecahedronGeometry(0.42, 0), stoneM);
+        st.position.set(Math.cos(a) * 1.9, 0.22, Math.sin(a) * 1.9);
+        this.scene.add(st);
+      }
+      const logM = B.std(0x5c3a21, { roughness: 0.95 });
+      const log1 = B.box(2.4, 0.32, 0.36, logM, 0, 0.22, 0); log1.rotation.y = 0.6; this.scene.add(log1);
+      const log2 = B.box(2.4, 0.32, 0.36, logM, 0, 0.22, 0); log2.rotation.y = -0.7; this.scene.add(log2);
+      const flame1 = new T.Mesh(new T.ConeGeometry(0.85, 1.85, 7), B.neon(0xff5722, 1.35));
+      flame1.position.set(0, 1.05, 0); this.scene.add(flame1);
+      const flame2 = new T.Mesh(new T.ConeGeometry(0.5, 1.35, 7), B.neon(0xfde047, 1.55));
+      flame2.position.set(0, 0.88, 0); this.scene.add(flame2);
+      this.campfireFlames = [flame1, flame2];
+      const fireLight = new T.PointLight(0xff8a3d, 2.2, 34);
+      fireLight.position.set(0, 3.0, 0); this.scene.add(fireLight);
+      this.campfireLight = fireLight;
+
+      // Wooden log benches around campfire
+      [[-4.4, 0], [4.4, 0], [0, -4.4], [0, 4.4]].forEach(([x, z]) => {
         const isX = Math.abs(x) > 0;
-        this._addPlat(x, 0.35, z, isX ? 1.1 : 3.4, 0.7, isX ? 3.4 : 1.1, 0x7c4d2e);
+        this._addPlat(x, 0.38, z, isX ? 1.15 : 4.2, 0.76, isX ? 4.2 : 1.15, 0x854d27);
       });
-      // lookout tower
-      this._addPlat(-12, 2.2, -10, 6, 0.7, 6, 0xb57c4a);
-      this._addPlat(-12, 5.2, -10, 6, 0.7, 6, 0xd49a6a);
-      this._addPlat(-7, 1.1, -10, 3.5, 0.6, 3.5, 0x34d399, { bounce: true });
-      // blocky trees
-      const trunkM = B.std(0x6b4423, { roughness: 0.9 });
-      const leafM = B.std(0x22c55e, { roughness: 0.8 });
-      [[12, -12], [15, -6], [10, 12], [-14, 10], [-16, 4]].forEach(([x, z]) => {
-        this.scene.add(B.box(1.1, 3.4, 1.1, trunkM, x, 1.7, z));
-        this.scene.add(B.box(3.8, 2.6, 3.8, leafM, x, 4.2, z));
+
+      // Wooden boardwalk pier extending out over the ocean + lanterns
+      this._addPlat(0, 0.08, 28, 7, 0.3, 22, 0xa16207);
+      const lanM = B.neon(0xfef08a, 1.3);
+      [20, 28, 36].forEach(z => {
+        [-3.1, 3.1].forEach(x => {
+          this.scene.add(B.box(0.32, 2.4, 0.32, logM, x, 1.2, z));
+          this.scene.add(B.box(0.5, 0.5, 0.5, lanM, x, 2.55, z));
+        });
       });
+
+      // Multi-level Lookout Tower
+      this._addPlat(-18, 2.2, -16, 7, 0.7, 7, 0xb57c4a);
+      this._addPlat(-18, 5.4, -16, 7, 0.7, 7, 0xd49a6a);
+      this._addPlat(-18, 8.6, -16, 7.5, 0.7, 7.5, 0xf59e0b);
+      this._addPlat(-12.5, 0.4, -16, 3.6, 0.6, 3.6, 0x34d399, { bounce: true });
+
+      // Layered oak & pine trees around the wide island
+      const trunkM = B.std(0x6b4423, { roughness: 0.92 });
+      const leaf1 = B.std(0x16a34a, { roughness: 0.8 });
+      const leaf2 = B.std(0x22c55e, { roughness: 0.8 });
+      [[18, -18], [26, -10], [22, 16], [-24, 14], [-28, 4], [14, -26], [-10, -28], [28, 2], [-26, -24], [16, 26]].forEach(([x, z], idx) => {
+        this.scene.add(B.box(1.15, 4.2, 1.15, trunkM, x, 2.1, z));
+        if (idx % 2 === 0) {
+          this.scene.add(B.box(4.6, 2.2, 4.6, leaf1, x, 4.6, z));
+          this.scene.add(B.box(3.2, 1.8, 3.2, leaf2, x, 6.2, z));
+        } else {
+          const c1 = new T.Mesh(new T.ConeGeometry(2.6, 4.2, 7), leaf1);
+          c1.position.set(x, 4.8, z); this.scene.add(c1);
+          const top = new T.Mesh(new T.ConeGeometry(1.9, 3.4, 7), leaf2);
+          top.position.set(x, 6.8, z); this.scene.add(top);
+        }
+      });
+
+      // Decorative rocks & bushes
+      [[-8, 12], [9, 10], [-14, 2], [11, -7]].forEach(([x, z]) => {
+        const rk = new T.Mesh(new T.DodecahedronGeometry(1.1, 0), stoneM);
+        rk.position.set(x, 0.55, z); this.scene.add(rk);
+      });
+
       // spawn safely above ground so frame-1 gravity lands cleanly
-      this.px = 0; this.py = 1.2; this.pz = 7;
-      this.spawnPos = { x: 0, y: 1.2, z: 7 };
-      this.camYaw = 0; this.camPitch = 0.36; this.camDist = 11;
+      this.px = 0; this.py = 1.2; this.pz = 10;
+      this.spawnPos = { x: 0, y: 1.2, z: 10 };
+      this.camYaw = 0; this.camPitch = 0.34; this.camDist = 12;
     },
 
     _buildParkour() {
@@ -620,6 +736,38 @@
         }
       }
 
+      // animate drifting clouds, campfire flames & auto-fading 3D chat bubbles!
+      if (this.clouds && this.clouds.length) {
+        this.clouds.forEach(c => {
+          c.g.position.x += c.spd * dt;
+          if (c.g.position.x > 65) c.g.position.x = -65;
+        });
+      }
+      if (this.campfireFlames && this.campfireFlames.length) {
+        this.campfireFlames.forEach((fl, i) => {
+          const s = 0.88 + Math.sin(this.elapsed * (11 + i * 5)) * 0.16;
+          fl.scale.set(s, 0.9 + Math.cos(this.elapsed * (9 + i * 4)) * 0.18, s);
+          fl.rotation.y += dt * (i === 0 ? 1.5 : -2.2);
+        });
+      }
+      if (this.campfireLight) {
+        this.campfireLight.intensity = 2.0 + Math.sin(this.elapsed * 14) * 0.35;
+      }
+      if (this.chatBubbles && this.chatBubbles.length) {
+        for (let i = this.chatBubbles.length - 1; i >= 0; i--) {
+          const b = this.chatBubbles[i];
+          b.age += dt;
+          if (b.age >= b.maxAge) {
+            this.scene.remove(b.sprite);
+            b.sprite.material.dispose();
+            this.chatBubbles.splice(i, 1);
+          } else {
+            b.sprite.position.set(b.targetMesh.position.x, b.targetMesh.position.y + 3.25, b.targetMesh.position.z);
+            if (b.age > 3.6) b.sprite.material.opacity = Math.max(0, 1 - (b.age - 3.6) / 1.4);
+          }
+        }
+      }
+
       // bounds for simulator / tycoon
       if (this.mode === "simulator") {
         this.px = clamp(this.px, -16, 16);
@@ -637,7 +785,7 @@
         if (this.py < 0) { this.py = 0; this.vy = 0; this.onGround = true; this.jumps = 1; }
         this._updateTycoon3D(dt);
       } else if (this.mode === "hangout" || this.mode === "arena") {
-        const lim = this.mode === "hangout" ? 21 : 20;
+        const lim = this.mode === "hangout" ? 41 : 20;
         this.px = clamp(this.px, -lim, lim);
         this.pz = clamp(this.pz, -lim, lim);
         if (this.py < 0) { this.py = 0; this.vy = 0; this.onGround = true; this.jumps = 1; }
