@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Blockwave — Play. Create. Survive.</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=16">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=17">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#7a5cff">
-<link rel="stylesheet" href="css/style.css?v=16">
-<link rel="stylesheet" href="css/auth.css?v=16">
-<link rel="stylesheet" href="css/game.css?v=16">
-<link rel="stylesheet" href="css/platform.css?v=16">
+<link rel="stylesheet" href="css/style.css?v=17">
+<link rel="stylesheet" href="css/auth.css?v=17">
+<link rel="stylesheet" href="css/game.css?v=17">
+<link rel="stylesheet" href="css/platform.css?v=17">
 </head>
 <body>
 <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -170,10 +170,12 @@
       <div class="rbx-section-head">
         <h2><span data-icon="users"></span>Friends <span class="rbx-count" id="crewOnlineCount">0 friends</span></h2>
         <form id="addFriendForm" style="display:flex;gap:6px;align-items:center">
-          <input id="addFriendInput" class="dev-input" type="text" placeholder="Add user by username..." maxlength="16" style="max-width:190px;padding:6px 10px">
-          <button class="btn btn-glass btn-sm" type="submit"><span data-icon="plus"></span>Add</button>
+          <input id="addFriendInput" class="dev-input" type="text" placeholder="Username to request..." maxlength="16" style="max-width:190px;padding:6px 10px">
+          <button class="btn btn-glass btn-sm" type="submit"><span data-icon="plus"></span>Send Request</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="openMessagesBtn"><span data-icon="mail"></span>Messages</button>
         </form>
       </div>
+      <div id="friendRequestsBox" class="req-box" hidden></div>
       <div class="crew-strip" id="crewStrip"></div>
     </div>
 
@@ -626,26 +628,42 @@
   </form>
 </div>
 
+<!-- ============================== MESSAGES DRAWER ============================== -->
+<div class="chat-drawer" id="chatDrawer" hidden role="dialog" aria-label="Messages">
+  <div class="dev-head">
+    <span class="dev-head-title"><span data-icon="mail"></span><span id="chatTitle">Messages</span></span>
+    <button class="dev-close" id="chatCloseBtn" aria-label="Close messages"><span data-icon="x"></span></button>
+  </div>
+  <div class="chat-friends" id="chatFriendsBar"></div>
+  <div class="chat-messages" id="chatMessages">
+    <div class="muted" style="font-size:12.5px;text-align:center;margin:auto">Select a friend to start chatting!</div>
+  </div>
+  <form class="dev-cli-form" id="chatForm">
+    <input class="dev-input" id="chatInput" type="text" maxlength="500" placeholder="Type a message..." autocomplete="off">
+    <button class="dev-btn cyan" type="submit">Send</button>
+  </form>
+</div>
+
 <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase-client.js?v=16"></script>
-<script src="js/multiplayer.js?v=16"></script>
-<script src="js/icons.js?v=16"></script>
-<script src="js/data.js?v=16"></script>
-<script src="js/store.js?v=16"></script>
-<script src="js/vendor/three.min.js?v=16"></script>
-<script src="js/three-kit.js?v=16"></script>
-<script src="js/world3d.js?v=16"></script>
-<script src="js/avatar.js?v=16"></script>
-<script src="js/catalog.js?v=16"></script>
-<script src="js/rewards.js?v=16"></script>
-<script src="js/render.js?v=16"></script>
-<script src="js/game.js?v=16"></script>
-<script src="js/games-hub.js?v=16"></script>
-<script src="js/creator.js?v=16"></script>
-<script src="js/devconsole.js?v=16"></script>
-<script src="js/app.js?v=16"></script>
+<script src="js/supabase-client.js?v=17"></script>
+<script src="js/multiplayer.js?v=17"></script>
+<script src="js/icons.js?v=17"></script>
+<script src="js/data.js?v=17"></script>
+<script src="js/store.js?v=17"></script>
+<script src="js/vendor/three.min.js?v=17"></script>
+<script src="js/three-kit.js?v=17"></script>
+<script src="js/world3d.js?v=17"></script>
+<script src="js/avatar.js?v=17"></script>
+<script src="js/catalog.js?v=17"></script>
+<script src="js/rewards.js?v=17"></script>
+<script src="js/render.js?v=17"></script>
+<script src="js/game.js?v=17"></script>
+<script src="js/games-hub.js?v=17"></script>
+<script src="js/creator.js?v=17"></script>
+<script src="js/devconsole.js?v=17"></script>
+<script src="js/app.js?v=17"></script>
 </body>
 </html>

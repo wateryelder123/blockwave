@@ -139,6 +139,8 @@
     state: null,
     isAdmin: false,    // Loaded strictly from Supabase public.profiles.is_admin!
     _friendRecords: [],
+    _incomingRequests: [],
+    _outgoingRequests: [],
     _cloudGames: null,
     _saveTimer: null,
 
@@ -154,7 +156,7 @@
         return null;
       }
       await this._loadProfile(data.session.user);
-      await Promise.all([this.syncFriends(), this.syncGames()]);
+      await Promise.all([this.syncFriends(), this.syncFriendRequests(), this.syncGames()]);
       return this.current;
     },
 
@@ -233,7 +235,7 @@
       }
 
       await this._loadProfile(data.user);
-      await Promise.all([this.syncFriends(), this.syncGames()]);
+      await Promise.all([this.syncFriends(), this.syncFriendRequests(), this.syncGames()]);
       return this.current;
     },
 
@@ -257,7 +259,7 @@
       const { data, error } = await client.auth.signInWithPassword({ email, password });
       if (error) throw new Error(error.message || "Incorrect email/username or password.");
       await this._loadProfile(data.user);
-      await Promise.all([this.syncFriends(), this.syncGames()]);
+      await Promise.all([this.syncFriends(), this.syncFriendRequests(), this.syncGames()]);
       return this.current;
     },
 
@@ -270,6 +272,8 @@
       this.state = null;
       this.isAdmin = false;
       this._friendRecords = [];
+      this._incomingRequests = [];
+      this._outgoingRequests = [];
       if (window.DevConsole) window.DevConsole.syncAccess();
     },
 
@@ -365,7 +369,42 @@
       }
     },
 
+    async syncFriendRequests() {
+      const client = sb();
+      if (!client || !this.current) { this._incomingRequests = []; this._outgoingRequests = []; return; }
+      try {
+        const { data: rows } = await client
+          .from("friend_requests")
+          .select("id, from_id, to_id, status, created_at")
+          .eq("status", "pending")
+          .or(`to_id.eq.${this.current.id},from_id.eq.${this.current.id}`);
+        const list = rows || [];
+        const needIds = Array.from(new Set(list.flatMap(r => [r.from_id, r.to_id])));
+        let profMap = {};
+        if (needIds.length) {
+          const { data: profs } = await client.from("profiles").select("id, username, equipped").in("id", needIds);
+          (profs || []).forEach(p => { profMap[p.id] = p; });
+        }
+        this._incomingRequests = list
+          .filter(r => r.to_id === this.current.id)
+          .map(r => ({ id: r.id, fromId: r.from_id, username: (profMap[r.from_id] && profMap[r.from_id].username) || "Player", equipped: (profMap[r.from_id] && profMap[r.from_id].equipped) || {} }));
+        this._outgoingRequests = list
+          .filter(r => r.from_id === this.current.id)
+          .map(r => ({ id: r.id, toId: r.to_id, username: (profMap[r.to_id] && profMap[r.to_id].username) || "Player" }));
+        window.dispatchEvent(new CustomEvent("bw:requests", {}));
+      } catch (e) {
+        console.warn("Request sync error:", e);
+      }
+    },
+
+    getIncomingRequests() { return this._incomingRequests || []; },
+    getOutgoingRequests() { return this._outgoingRequests || []; },
+
     async addFriend(username) {
+      return this.sendFriendRequest(username);
+    },
+
+    async sendFriendRequest(username) {
       const client = sb();
       if (!client || !this.current || !this.state) return { ok: false, message: "Log in first." };
       const target = String(username || "").trim();
@@ -379,20 +418,69 @@
         .ilike("username", target)
         .maybeSingle();
       if (error) return { ok: false, message: error.message };
-      if (!prof) return { ok: false, message: `No player named "${target}" found. Make sure they signed up!` };
+      if (!prof) return { ok: false, message: `No player named "${target}" found.` };
 
       if (this._friendRecords.some(f => f.id === prof.id))
         return { ok: false, message: `${prof.username} is already your friend.` };
+      if (this._outgoingRequests.some(r => r.toId === prof.id))
+        return { ok: false, message: `Friend request to ${prof.username} is already pending.` };
+      if (this._incomingRequests.some(r => r.fromId === prof.id))
+        return { ok: false, message: `${prof.username} already sent you a request — accept it below!` };
 
       const { error: insErr } = await client
-        .from("friends")
-        .insert({ user_id: this.current.id, friend_id: prof.id });
-      if (insErr) return { ok: false, message: insErr.message || "Could not add friend." };
+        .from("friend_requests")
+        .insert({ from_id: this.current.id, to_id: prof.id, status: "pending" });
+      if (insErr) return { ok: false, message: insErr.message || "Could not send request." };
 
-      this._friendRecords.push({ id: prof.id, username: prof.username, equipped: prof.equipped || {} });
-      this.state.friends = this._friendRecords.map(f => f.username.toLowerCase());
-      this.save();
+      await this.syncFriendRequests();
       return { ok: true, username: prof.username };
+    },
+
+    async acceptFriendRequest(reqId) {
+      const client = sb();
+      if (!client || !this.current) return { ok: false };
+      const { error } = await client.rpc("accept_friend_request", { req_id: reqId });
+      if (error) {
+        const req = this._incomingRequests.find(r => r.id === reqId);
+        if (req) {
+          await client.from("friends").upsert({ user_id: this.current.id, friend_id: req.fromId });
+          await client.from("friend_requests").delete().eq("id", reqId);
+        }
+      }
+      await Promise.all([this.syncFriends(), this.syncFriendRequests()]);
+      return { ok: true };
+    },
+
+    async declineFriendRequest(reqId) {
+      const client = sb();
+      if (!client || !this.current) return;
+      await client.from("friend_requests").delete().eq("id", reqId);
+      await this.syncFriendRequests();
+    },
+
+    async loadMessages(friendId) {
+      const client = sb();
+      if (!client || !this.current || !friendId) return [];
+      const { data } = await client
+        .from("messages")
+        .select("id, from_id, to_id, body, created_at")
+        .or(`and(from_id.eq.${this.current.id},to_id.eq.${friendId}),and(from_id.eq.${friendId},to_id.eq.${this.current.id})`)
+        .order("created_at", { ascending: true })
+        .limit(80);
+      return data || [];
+    },
+
+    async sendMessage(friendId, body) {
+      const client = sb();
+      const text = String(body || "").trim().slice(0, 500);
+      if (!client || !this.current || !friendId || !text) return null;
+      const { data, error } = await client
+        .from("messages")
+        .insert({ from_id: this.current.id, to_id: friendId, body: text })
+        .select()
+        .single();
+      if (error) return null;
+      return data;
     },
 
     async removeFriend(username) {

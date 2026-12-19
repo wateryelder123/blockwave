@@ -164,8 +164,9 @@
               <span class="crew-av-wrap"><span data-friend-av="${f.username}"></span><i class="crew-dot ${dotCls}"></i></span>
               <span class="crew-name">${f.username}</span>
               <span class="crew-status${inGame ? " ingame" : ""}">${statusText}</span>
-              <div style="display:flex;gap:4px;margin-top:2px">
+              <div style="display:flex;gap:4px;margin-top:2px;flex-wrap:wrap;justify-content:center">
                 ${inGame ? `<button class="gc-mini-btn" data-joinfriend="${live.game}" style="font-size:10px;padding:2px 6px;background:rgba(16,185,129,.25);border-color:rgba(16,185,129,.55);color:#6ee7b7">Join</button>` : ""}
+                <button class="gc-mini-btn" data-chatfriend="${f.id}" data-chatname="${f.username}" style="font-size:10px;padding:2px 6px">Chat</button>
                 <button class="gc-mini-btn" data-rmfriend="${f.username}" style="font-size:10px;padding:2px 6px">×</button>
               </div>
             </div>`;
@@ -181,6 +182,9 @@
               else window.GamesHub.open(g);
             });
           });
+          crewEl.querySelectorAll("[data-chatfriend]").forEach(btn => {
+            btn.addEventListener("click", () => this.openChat(btn.dataset.chatfriend, btn.dataset.chatname));
+          });
           crewEl.querySelectorAll("[data-rmfriend]").forEach(btn => {
             btn.addEventListener("click", async () => {
               const name = btn.dataset.rmfriend;
@@ -190,6 +194,9 @@
           });
         }
       }
+
+      // Friend Requests box
+      this.renderFriendRequests();
 
       // Continue row
       const contSec = document.getElementById("continueSection");
@@ -282,6 +289,82 @@
           window.Game.selectMap(btn.dataset.map);
         });
       });
+    },
+
+    renderFriendRequests() {
+      const box = document.getElementById("friendRequestsBox");
+      if (!box) return;
+      const incoming = Store.getIncomingRequests ? Store.getIncomingRequests() : [];
+      const outgoing = Store.getOutgoingRequests ? Store.getOutgoingRequests() : [];
+      if (!incoming.length && !outgoing.length) { box.hidden = true; return; }
+      box.hidden = false;
+      const inHtml = incoming.map(r => `<div class="req-row">
+        <span><b>${r.username}</b> wants to be your friend</span>
+        <span class="req-actions">
+          <button class="dev-btn active" data-accreq="${r.id}">Accept</button>
+          <button class="dev-btn danger" data-decreq="${r.id}">Decline</button>
+        </span>
+      </div>`).join("");
+      const outHtml = outgoing.map(r => `<div class="req-row">
+        <span class="muted">Request sent to <b>${r.username}</b> (pending...)</span>
+        <button class="dev-btn" data-decreq="${r.id}">Cancel</button>
+      </div>`).join("");
+      box.innerHTML = inHtml + outHtml;
+      box.querySelectorAll("[data-accreq]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          await Store.acceptFriendRequest(btn.dataset.accreq);
+          this.toast("Friend request accepted!", "success", "users");
+        });
+      });
+      box.querySelectorAll("[data-decreq]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          await Store.declineFriendRequest(btn.dataset.decreq);
+          this.toast("Friend request removed.", "info");
+        });
+      });
+    },
+
+    /* ------------------------------ Messages Drawer ----------------------------- */
+    _chatFriendId: null,
+    _chatTimer: null,
+    openChat(friendId, friendName) {
+      const drawer = document.getElementById("chatDrawer");
+      if (!drawer) return;
+      drawer.hidden = false;
+      const friends = Store.getFriendRecords ? Store.getFriendRecords() : [];
+      const bar = document.getElementById("chatFriendsBar");
+      if (friendId) this._chatFriendId = friendId;
+      else if (!this._chatFriendId && friends.length) this._chatFriendId = friends[0].id;
+      bar.innerHTML = friends.length
+        ? friends.map(f => `<button class="chat-friend-pill${f.id === this._chatFriendId ? " active" : ""}" data-cfid="${f.id}" data-cfname="${f.username}">${f.username}</button>`).join("")
+        : `<span class="muted" style="font-size:12px">Add a friend first to chat!</span>`;
+      bar.querySelectorAll("[data-cfid]").forEach(b => {
+        b.addEventListener("click", () => this.openChat(b.dataset.cfid, b.dataset.cfname));
+      });
+      const active = friends.find(f => f.id === this._chatFriendId);
+      document.getElementById("chatTitle").textContent = active ? `Chat · ${active.username}` : "Messages";
+      this._refreshChat();
+      if (this._chatTimer) clearInterval(this._chatTimer);
+      this._chatTimer = setInterval(() => {
+        if (!drawer.hidden && this._chatFriendId) this._refreshChat();
+      }, 4000);
+    },
+    closeChat() {
+      const drawer = document.getElementById("chatDrawer");
+      if (drawer) drawer.hidden = true;
+      if (this._chatTimer) { clearInterval(this._chatTimer); this._chatTimer = null; }
+    },
+    async _refreshChat() {
+      const box = document.getElementById("chatMessages");
+      if (!box || !this._chatFriendId || !Store.current) return;
+      const msgs = await Store.loadMessages(this._chatFriendId);
+      if (!msgs.length) {
+        box.innerHTML = `<div class="muted" style="font-size:12.5px;text-align:center;margin:auto">No messages yet — say hi!</div>`;
+        return;
+      }
+      const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      box.innerHTML = msgs.map(m => `<div class="chat-msg ${m.from_id === Store.current.id ? "me" : "them"}">${esc(m.body)}</div>`).join("");
+      box.scrollTop = box.scrollHeight;
     },
 
     /* ------------------------------ navigation -------------------------- */
@@ -529,6 +612,28 @@
       window.addEventListener("bw:presence", () => {
         if (Store.current && this.view === "home") this.renderHomePlatform();
       });
+      window.addEventListener("bw:requests", () => {
+        if (Store.current) this.renderFriendRequests();
+      });
+      const openMsgBtn = document.getElementById("openMessagesBtn");
+      if (openMsgBtn) openMsgBtn.addEventListener("click", () => this.openChat());
+      const closeChatBtn = document.getElementById("chatCloseBtn");
+      if (closeChatBtn) closeChatBtn.addEventListener("click", () => this.closeChat());
+      const chatForm = document.getElementById("chatForm");
+      if (chatForm) {
+        chatForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const inp = document.getElementById("chatInput");
+          if (!this._chatFriendId || !inp.value.trim()) return;
+          const text = inp.value;
+          inp.value = "";
+          await Store.sendMessage(this._chatFriendId, text);
+          this._refreshChat();
+        });
+      }
+      setInterval(() => {
+        if (Store.current && Store.syncFriendRequests) Store.syncFriendRequests();
+      }, 12000);
 
       // search & genre pills
       const search = document.getElementById("hubSearch");
