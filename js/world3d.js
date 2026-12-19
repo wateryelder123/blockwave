@@ -1223,10 +1223,13 @@
       if (!this.renderer || !this.scene || !this.camera) return;
       B.fitRenderer(this.renderer, this.camera, this.canvas);
 
-      // smooth orbit camera behind player
+      // smooth orbit camera behind player (can go super low, never clips under the floor!)
       const cx = this.px + Math.sin(this.camYaw) * Math.cos(this.camPitch) * this.camDist;
-      const cy = this.py + 2.1 + Math.sin(this.camPitch) * this.camDist;
+      let cy = this.py + 2.1 + Math.sin(this.camPitch) * this.camDist;
       const cz = this.pz + Math.cos(this.camYaw) * Math.cos(this.camPitch) * this.camDist;
+      if (this.mode === "hangout" || this.mode === "arena" || this.mode === "simulator" || this.mode === "tycoon") {
+        cy = Math.max(0.45, cy);
+      }
       this.camera.position.set(cx, cy, cz);
       this.camera.lookAt(this.px, this.py + 1.4, this.pz);
 
