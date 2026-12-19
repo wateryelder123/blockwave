@@ -108,8 +108,9 @@
       const clipped = String(text || "").slice(0, 32);
       ctx.fillText(clipped, 256, 50);
       const tex = new T.CanvasTexture(c);
-      const mat = new T.SpriteMaterial({ map: tex, transparent: true, opacity: 1, depthTest: false });
+      const mat = new T.SpriteMaterial({ map: tex, transparent: true, opacity: 1, depthTest: false, depthWrite: false, fog: false });
       const sp = new T.Sprite(mat);
+      sp.renderOrder = 1000;
       sp.scale.set(3.8, 0.85, 1);
       this.scene.add(sp);
       this.chatBubbles.push({ sprite: sp, targetMesh, age: 0, maxAge: 5.0 });
@@ -244,8 +245,9 @@
       ctx.textBaseline = "middle";
       ctx.fillText(String(name || "Player").slice(0, 16), 128, 33);
       const tex = new T.CanvasTexture(c);
-      const mat = new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const mat = new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false });
       const sp = new T.Sprite(mat);
+      sp.renderOrder = 999;
       sp.scale.set(2.4, 0.6, 1);
       sp.position.set(0, 2.55, 0);
       return sp;
