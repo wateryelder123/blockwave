@@ -109,6 +109,14 @@
         if (typeof onPeersChanged === "function") onPeersChanged(this.peers);
       });
 
+      ch.on("broadcast", { event: "chat" }, ({ payload }) => {
+        if (!payload || !payload.text) return;
+        const clean = window.BWFilter ? window.BWFilter.cleanText(payload.text) : payload.text;
+        window.dispatchEvent(new CustomEvent("bw:gamechat", {
+          detail: { username: payload.username || "Player", text: clean, isSelf: payload.id === Store.current.id }
+        }));
+      });
+
       ch.on("presence", { event: "leave" }, ({ leftPresences }) => {
         (leftPresences || []).forEach(p => {
           if (p && p.id && this.peers[p.id]) delete this.peers[p.id];
@@ -157,10 +165,22 @@
           y: Number(st.y.toFixed(2)),
           z: Number(st.z.toFixed(2)),
           yaw: Number((st.yaw || 0).toFixed(2)),
+          score: Number(st.score || 0),
           moving: !!st.moving,
           grounded: st.grounded !== false
         }
       });
+    },
+
+    sendRoomChat(rawText) {
+      if (!this.roomChannel || !Store.current) return null;
+      const text = String(rawText || "").trim().slice(0, 200);
+      if (!text) return null;
+      const clean = window.BWFilter ? window.BWFilter.cleanText(text) : text;
+      const payload = { id: Store.current.id, username: Store.current.username, text: clean, ts: Date.now() };
+      this.roomChannel.send({ type: "broadcast", event: "chat", payload });
+      window.dispatchEvent(new CustomEvent("bw:gamechat", { detail: { username: payload.username, text: clean, isSelf: true } }));
+      return clean;
     },
 
     peerCount() {

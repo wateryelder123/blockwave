@@ -101,8 +101,9 @@
   /* --------------------------- 3D blocky character ------------------------- */
   const DIM = {
     LEG_H: 0.66, TORSO_H: 0.72, TORSO_W: 0.72, TORSO_D: 0.42, HEAD: 0.6,
-    ARM_H: 0.64, ARM_W: 0.26, HIP_Y: 0.66, SHOULDER_Y: 0.66 + 0.72 - 0.07,
-    NECK_Y: 0.66 + 0.72, HEAD_C: 0.66 + 0.72 + 0.31, HEAD_TOP: 0.66 + 0.72 + 0.61
+    ARM_H: 0.64, ARM_W: 0.26, HIP_Y: 0.66, TORSO_C: 0.66 + 0.36,
+    SHOULDER_Y: 0.66 + 0.72 - 0.06, NECK_Y: 0.66 + 0.72,
+    HEAD_C: 0.66 + 0.72 + 0.30, HEAD_TOP: 0.66 + 0.72 + 0.60
   };
 
   function buildFace(face) {
@@ -209,7 +210,7 @@
     if (!back) return null;
     const c = back.color || "#b5652e", a = back.accent || "#ffd9a0";
     const cm = std(c, { roughness: 0.62 }), am = std(a, { roughness: 0.55 });
-    const y = DIM.HEAD_C - 0.42;
+    const y = DIM.TORSO_C;
     const add = (m) => { rig.add(m); return m; };
 
     if (back.style === "backpack") {
@@ -263,7 +264,7 @@
   function buildShirtExtra(shirt, rig) {
     const st = shirt.style, c = shirt.color || "#3b82f6", a = shirt.accent || "#ffffff";
     const z = DIM.TORSO_D / 2 + 0.012;
-    const y = DIM.HEAD_C - 0.42; // torso centre
+    const y = DIM.TORSO_C; // torso centre
     const add = (m) => { rig.add(m); return m; };
     const am = std(a, { roughness: 0.55 });
     if (st === "tee") {
@@ -332,14 +333,14 @@
     const shoeM = std(L.shoes || "#eef2ff", { roughness: 0.6 });
 
     // torso
-    const torso = box(DIM.TORSO_W, DIM.TORSO_H, DIM.TORSO_D, shirtM, 0, DIM.HEAD_C - 0.42, 0);
+    const torso = box(DIM.TORSO_W, DIM.TORSO_H, DIM.TORSO_D, shirtM, 0, DIM.TORSO_C, 0);
     rig.add(torso);
 
     // legs
     const mkLeg = (side) => {
       const g = new T.Group(); g.position.set(side * 0.19, DIM.HIP_Y, 0);
       g.add(box(0.3, 0.48, 0.32, pantsM, 0, -0.24, 0));
-      g.add(box(0.32, 0.19, 0.37, shoeM, 0, -0.565, 0.025));
+      g.add(box(0.32, 0.18, 0.36, shoeM, 0, -0.57, 0.02));
       rig.add(g); return g;
     };
     const legL = mkLeg(-1), legR = mkLeg(1);

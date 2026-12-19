@@ -799,6 +799,115 @@
   border-bottom-left-radius: 4px;
 }
 
+/* ---- In-Game Roblox GUIs (Tab Playerlist, Esc Menu, Live Chat) ---- */
+.ig-playerlist {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 210px;
+  border-radius: 12px;
+  background: rgba(10, 14, 34, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  overflow: hidden;
+  z-index: 20;
+  pointer-events: auto;
+}
+.ig-pl-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--soft);
+  background: rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--stroke);
+}
+.ig-pl-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.ig-pl-row.self { color: #7de8ff; font-weight: 700; }
+.ig-pl-name { display: inline-flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ig-pl-score { font-weight: 700; color: #ffd34d; font-size: 12px; }
+
+.ig-chat {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  width: min(300px, 60%);
+  border-radius: 12px;
+  background: rgba(10, 14, 34, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 20;
+}
+.ig-chat-log {
+  max-height: 120px;
+  overflow-y: auto;
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.ig-chat-line b { color: #7de8ff; margin-right: 4px; }
+.ig-chat-line.self b { color: #ffd34d; }
+.ig-chat-form {
+  display: flex;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.ig-chat-form input {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  outline: none;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: #fff;
+}
+.ig-chat-form input::placeholder { color: rgba(255, 255, 255, 0.5); }
+
+.ig-esc-menu {
+  position: absolute;
+  inset: 0;
+  background: rgba(7, 10, 28, 0.78);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+  padding: 16px;
+}
+.ig-esc-card {
+  width: min(460px, 100%);
+  border-radius: 20px;
+  background: rgba(16, 20, 48, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.9);
+}
+.ig-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+}
+.ig-setting-row input[type="range"] { flex: 0 0 150px; accent-color: #7a5cff; }
+
 /* ---- responsive ---- */
 @media (max-width: 980px) {
   .topbar-search { display: none; }

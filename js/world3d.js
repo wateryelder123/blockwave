@@ -98,8 +98,8 @@
         const dy = e.clientY - this.lastMY;
         this.lastMX = e.clientX;
         this.lastMY = e.clientY;
-        this.camYaw -= dx * 0.007;
-        this.camPitch = clamp(this.camPitch + dy * 0.006, 0.12, 1.32);
+        this.camYaw -= dx * 0.007 * (this.camSens || 1);
+        this.camPitch = clamp(this.camPitch + dy * 0.006 * (this.camSens || 1), 0.12, 1.32);
       });
       const attachCanvasEvents = () => {
         if (!this.canvas || this.canvas._w3dAttached) return;
@@ -227,11 +227,16 @@
         }
         const k = Math.min(1, dt * 11);
         rp.x += ((p.x || 0) - rp.x) * k;
-        rp.y += ((p.y || 1) - rp.y) * k;
         rp.z += ((p.z || 0) - rp.z) * k;
+        // snap quickly to Y when grounded to avoid mid-air levitation look
+        const targetY = (p.y != null ? Number(p.y) : 0);
+        const yRate = p.grounded ? Math.min(1, dt * 20) : Math.min(1, dt * 12);
+        rp.y += (targetY - rp.y) * yRate;
         rp.yaw += ((p.yaw || 0) - rp.yaw) * k;
         rp.mesh.position.set(rp.x, rp.y, rp.z);
         rp.mesh.rotation.y = rp.yaw;
+        const nameSp = rp.mesh.children.find(c => c.isSprite);
+        if (nameSp) nameSp.visible = this.showNametags !== false;
         B.animateCharacter(rp.mesh, { time: this.elapsed, dt, moving: !!p.moving, grounded: p.grounded !== false, speed: p.moving ? 8 : 0 });
       });
     },
@@ -397,8 +402,10 @@
         this._addPlat(x, 2.2, -3, 2.4, 1.6, 2.4, col);
       });
 
-      this.px = 0; this.py = 1; this.pz = 5;
-      this.spawnPos = { x: 0, y: 1, z: 5 };
+      if (this.mode === "tycoon") {
+        this.px = 0; this.py = 0.0; this.pz = 5;
+        this.spawnPos = { x: 0, y: 0.5, z: 5 };
+      }
       this.camYaw = 0.25; this.camPitch = 0.5; this.camDist = 14;
     },
 
@@ -456,8 +463,9 @@
         this.scene.add(B.box(1.1, 3.4, 1.1, trunkM, x, 1.7, z));
         this.scene.add(B.box(3.8, 2.6, 3.8, leafM, x, 4.2, z));
       });
-      this.px = 0; this.py = 0.8; this.pz = 7;
-      this.spawnPos = { x: 0, y: 0.8, z: 7 };
+      // spawn cleanly right on top of ground platform (0,0,0) with feet flush
+      this.px = 0; this.py = 0.0; this.pz = 7;
+      this.spawnPos = { x: 0, y: 0.5, z: 7 };
       this.camYaw = 0; this.camPitch = 0.36; this.camDist = 11;
     },
 
@@ -650,7 +658,7 @@
 
       // broadcast position + sync live remote players!
       if (window.Multiplayer) {
-        window.Multiplayer.sendPosition({ x: this.px, y: this.py, z: this.pz, yaw: this.facingYaw, moving, grounded: this.onGround });
+        window.Multiplayer.sendPosition({ x: this.px, y: this.py, z: this.pz, yaw: this.facingYaw, score: this.runCoins, moving, grounded: this.onGround });
       }
       this._syncRemotePlayers(dt);
 

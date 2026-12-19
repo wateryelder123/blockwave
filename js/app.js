@@ -801,6 +801,7 @@
       window.Rewards.init();
       window.Game.init();
       if (window.GamesHub) window.GamesHub.init();
+      if (window.InGameUI) window.InGameUI.init();
       if (window.Creator) window.Creator.init();
       if (window.DevConsole) window.DevConsole.init();
       this.renderHomeMaps();
