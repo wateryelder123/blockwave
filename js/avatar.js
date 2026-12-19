@@ -70,6 +70,19 @@
       case "horns": return `
         <path d="M-30 -28 Q-54 -44 -48 -72 Q-34 -52 -18 -36 Z" fill="${c}" stroke="${a}" stroke-width="2.5" stroke-linejoin="round"/>
         <path d="M30 -28 Q54 -44 48 -72 Q34 -52 18 -36 Z" fill="${c}" stroke="${a}" stroke-width="2.5" stroke-linejoin="round"/>`;
+      case "eyepatch": return `
+        <path d="M-38 -12 L38 -18" stroke="${a}" stroke-width="4"/>
+        <rect x="-28" y="-15" width="22" height="19" rx="7" fill="${c}"/>`;
+      case "bowtie": return `
+        <polygon points="-20,38 -2,46 -20,56" fill="${c}" stroke="${a}" stroke-width="1.5"/>
+        <polygon points="20,38 2,46 20,56" fill="${c}" stroke="${a}" stroke-width="1.5"/>
+        <circle cx="0" cy="47" r="5" fill="${a}"/>`;
+      case "mask": return `
+        <rect x="-34" y="4" width="68" height="24" rx="8" fill="${c}" stroke="${a}" stroke-width="2.5"/>
+        <path d="M-18 16 L-6 16 M6 16 L18 16" stroke="${a}" stroke-width="4" stroke-linecap="round"/>`;
+      case "auraring": return `
+        <ellipse cx="0" cy="-6" rx="52" ry="18" fill="none" stroke="${c}" stroke-width="5" opacity=".75"/>
+        <ellipse cx="0" cy="-6" rx="46" ry="13" fill="none" stroke="${a}" stroke-width="2" opacity=".9"/>`;
       default: return "";
     }
   }
@@ -118,6 +131,15 @@
         <rect x="-3" y="-46" width="6" height="22" rx="3" fill="#5f6b85"/>
         <g class="av-prop" style="transform-origin:0px -46px"><ellipse cx="-22" cy="-46" rx="24" ry="6" fill="${a}"/><ellipse cx="22" cy="-46" rx="24" ry="6" fill="${a}" opacity=".85"/></g>
         <circle cx="0" cy="-46" r="5" fill="#ffffff" stroke="#5f6b85" stroke-width="2"/>`;
+      case "viking": return `
+        <path d="M-40 10 Q-40 -28 0 -30 Q40 -28 40 10 Z" fill="${c}" stroke="#334155" stroke-width="2"/>
+        <rect x="-42" y="2" width="84" height="10" rx="5" fill="#475569"/>
+        <path d="M-38 -8 Q-62 -20 -56 -44 Q-44 -26 -30 -18 Z" fill="${a}"/>
+        <path d="M38 -8 Q62 -20 56 -44 Q44 -26 30 -18 Z" fill="${a}"/>`;
+      case "wizard": return `
+        <ellipse cx="0" cy="6" rx="56" ry="12" fill="${c}"/>
+        <path d="M-34 6 L0 -58 L34 6 Z" fill="${c}"/>
+        <circle cx="-6" cy="-16" r="4" fill="${a}"/><circle cx="10" cy="-28" r="3" fill="${a}"/><circle cx="2" cy="-42" r="2.5" fill="${a}"/>`;
       default: return "";
     }
   }
@@ -223,6 +245,15 @@
           <rect x="-20" y="-8" width="40" height="9" rx="4" fill="${a}"/>
           <rect x="-6" y="0" width="12" height="22" rx="3" fill="#475569"/>
         </g>`;
+      case "guitar": return `
+        <g transform="rotate(-28)">
+          <rect x="-5" y="-74" width="10" height="58" rx="3" fill="#1e293b"/>
+          <ellipse cx="0" cy="0" rx="24" ry="30" fill="${c}" stroke="${a}" stroke-width="3"/>
+          <circle cx="0" cy="-2" r="9" fill="#0f172a"/>
+        </g>`;
+      case "shield": return `
+        <path d="M-38 -36 L38 -36 L32 16 Q0 52 -32 16 Z" fill="${c}" stroke="${a}" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M-18 -8 Q0 -22 18 -8 Q0 6 -18 -8 Z" fill="${a}" opacity=".9"/>`;
       default: return "";
     }
   }

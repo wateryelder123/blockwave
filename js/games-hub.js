@@ -195,18 +195,32 @@
       if (mode === "simulator") this._setupSimulator();
       else if (mode === "obby") this._setupPlatformer(makeObbyLevel(), { theme: "sky", title: "Sky Steps Obby", desc: "Leap across drifting platforms to reach the golden trophy!", rewardCoins: 120, rewardGems: 3, mode: "obby" });
       else if (mode === "tycoon") this._setupTycoon();
+      else if (mode === "arena") this._setHud("Laser Arena 3D", "Neon cyber arena with jump pads & energy orbs!", "MODE", "ARENA", "ORBS", "0", "SERVER", "1 online", null, "Jump on green launch pads!");
+      else if (mode === "hangout") this._setHud("Island Hangout 3D", "Chill sunset island — relax by the campfire & climb the tower!", "MODE", "SOCIAL", "COINS", "0", "SERVER", "1 online", null, "Click Chat to message friends!");
+      else if (mode === "parkour") this._setHud("Rainbow Parkour 3D", "Climb the giant spiral rainbow tower to the golden crown!", "TIME", "0.0s", "COINS", "0", "SERVER", "1 online", null, "Jump carefully around the spiral!");
       else if (mode === "custom") this._setupPlatformer(this.customGame.objects || [], this.customGame);
+
+      if (mode === "arena" || mode === "hangout" || mode === "parkour") {
+        this.layoutEl.classList.add("no-side");
+        this.sideEl.innerHTML = "";
+      }
 
       window.App.go("play");
       this.refreshWallet();
 
-      const can3D = this.use3D && window.World3D && window.World3D.available() && this.canvas3D;
+      const can3D = (this.use3D || mode === "arena" || mode === "hangout" || mode === "parkour") && window.World3D && window.World3D.available() && this.canvas3D;
       if (this.modeLabel) this.modeLabel.textContent = can3D ? "3D ON" : "2D ON";
       if (can3D) {
         if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
         this.canvas.hidden = true;
         this.canvas3D.hidden = false;
-        const meta = mode === "custom" ? this.customGame : (mode === "obby" ? { theme: "sky", title: "Sky Steps Obby", rewardCoins: 120, rewardGems: 3 } : { title: mode });
+        const metaMap = {
+          obby: { theme: "sky", title: "Sky Steps Obby", rewardCoins: 120, rewardGems: 3 },
+          arena: { theme: "neon", title: "Laser Arena 3D", rewardCoins: 80, rewardGems: 2 },
+          hangout: { theme: "sunset", title: "Island Hangout 3D", rewardCoins: 0, rewardGems: 0 },
+          parkour: { theme: "sky", title: "Rainbow Parkour 3D", rewardCoins: 150, rewardGems: 4 }
+        };
+        const meta = mode === "custom" ? this.customGame : (metaMap[mode] || { title: mode });
         const ok = window.World3D.open(mode, meta, this.canvas3D);
         if (ok) {
           document.getElementById("phControlsHint").innerHTML = '<span><kbd>WASD</kbd> Move</span><span><kbd>Mouse Drag</kbd> Look Around</span><span><kbd>Scroll</kbd> Zoom</span><span><kbd>Space</kbd> Jump (×2)</span><span><kbd>R</kbd> Restart</span>';

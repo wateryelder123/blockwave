@@ -276,6 +276,9 @@
       if (this.mode === "simulator") this._buildSimulator();
       else if (this.mode === "tycoon") this._buildTycoon();
       else if (this.mode === "obby") this._buildObby();
+      else if (this.mode === "arena") this._buildArena();
+      else if (this.mode === "hangout") this._buildHangout();
+      else if (this.mode === "parkour") this._buildParkour();
       else if (this.mode === "custom") this._buildCustom(this.meta.objects || []);
 
       this.player.position.set(this.px, this.py, this.pz);
@@ -397,6 +400,89 @@
       this.px = 0; this.py = 1; this.pz = 5;
       this.spawnPos = { x: 0, y: 1, z: 5 };
       this.camYaw = 0.25; this.camPitch = 0.5; this.camDist = 14;
+    },
+
+    _buildArena() {
+      const T = B.T;
+      this._addPlat(0, -0.5, 0, 42, 1, 42, 0x111633);
+      const grid = new T.GridHelper(42, 21, 0xe879f9, 0x262052);
+      grid.position.y = 0.02;
+      this.scene.add(grid);
+      const rimM = B.neon(0xe879f9, 0.85);
+      this.scene.add(B.box(42.4, 1.4, 0.5, rimM, 0, 0.7, -21));
+      this.scene.add(B.box(42.4, 1.4, 0.5, rimM, 0, 0.7, 21));
+      this.scene.add(B.box(0.5, 1.4, 42.4, rimM, -21, 0.7, 0));
+      this.scene.add(B.box(0.5, 1.4, 42.4, rimM, 21, 0.7, 0));
+      // cover pillars & elevated sniper deck
+      [[-9, -9], [9, -9], [-9, 9], [9, 9]].forEach(([x, z]) => {
+        this._addPlat(x, 2.2, z, 3.2, 4.4, 3.2, 0x2e1f5e);
+      });
+      this._addPlat(0, 3.2, 0, 7, 0.8, 7, 0x4f8cff);
+      // 4 corner bounce pads!
+      [[-14, 0], [14, 0], [0, -14], [0, 14]].forEach(([x, z]) => {
+        this._addPlat(x, 0.25, z, 3.6, 0.5, 3.6, 0x34d399, { bounce: true });
+      });
+      for (let i = 0; i < 14; i++) {
+        this._addPickup((Math.random() - 0.5) * 32, 1.2 + (i % 3) * 1.4, (Math.random() - 0.5) * 32, i % 4 === 0);
+      }
+      this.px = 0; this.py = 4.2; this.pz = 0;
+      this.spawnPos = { x: 0, y: 4.2, z: 0 };
+      this.camYaw = 0; this.camPitch = 0.44; this.camDist = 12;
+    },
+
+    _buildHangout() {
+      const T = B.T;
+      // lush floating sunset island
+      this._addPlat(0, -0.8, 0, 44, 1.6, 44, 0x3ca370);
+      this._addPlat(0, -2.1, 0, 38, 1.5, 38, 0x8a5a3c);
+      // glowing campfire in the center
+      const fire = new T.Mesh(new T.ConeGeometry(0.9, 1.9, 8), B.neon(0xff7a2f, 1.2));
+      fire.position.set(0, 1.0, 0); this.scene.add(fire);
+      const fireLight = new T.PointLight(0xff8a3d, 1.4, 24);
+      fireLight.position.set(0, 2.6, 0); this.scene.add(fireLight);
+      // log benches around campfire
+      [[-3.2, 0], [3.2, 0], [0, -3.2], [0, 3.2]].forEach(([x, z]) => {
+        const isX = Math.abs(x) > 0;
+        this._addPlat(x, 0.35, z, isX ? 1.1 : 3.4, 0.7, isX ? 3.4 : 1.1, 0x7c4d2e);
+      });
+      // lookout tower
+      this._addPlat(-12, 2.2, -10, 6, 0.7, 6, 0xb57c4a);
+      this._addPlat(-12, 5.2, -10, 6, 0.7, 6, 0xd49a6a);
+      this._addPlat(-7, 1.1, -10, 3.5, 0.6, 3.5, 0x34d399, { bounce: true });
+      // blocky trees
+      const trunkM = B.std(0x6b4423, { roughness: 0.9 });
+      const leafM = B.std(0x22c55e, { roughness: 0.8 });
+      [[12, -12], [15, -6], [10, 12], [-14, 10], [-16, 4]].forEach(([x, z]) => {
+        this.scene.add(B.box(1.1, 3.4, 1.1, trunkM, x, 1.7, z));
+        this.scene.add(B.box(3.8, 2.6, 3.8, leafM, x, 4.2, z));
+      });
+      this.px = 0; this.py = 0.8; this.pz = 7;
+      this.spawnPos = { x: 0, y: 0.8, z: 7 };
+      this.camYaw = 0; this.camPitch = 0.36; this.camDist = 11;
+    },
+
+    _buildParkour() {
+      const colors = [0xff4d6d, 0xff9a3d, 0xffd34d, 0x34d399, 0x38bdf8, 0x818cf8, 0xe879f9];
+      this._addPlat(0, 0, 0, 7, 1, 7, 0xffffff);
+      let ang = 0, y = 1.0;
+      const rad = 8.5;
+      for (let i = 0; i < 16; i++) {
+        ang += 0.52;
+        y += 1.25;
+        const x = Math.cos(ang) * rad;
+        const z = Math.sin(ang) * rad;
+        const isBounce = i % 5 === 4;
+        const isMoving = i % 4 === 2;
+        this._addPlat(x, y, z, 4.2, 0.75, 4.2, isBounce ? 0x34d399 : colors[i % colors.length], {
+          bounce: isBounce, moving: isMoving, amp: isMoving ? 2.4 : 0, spd: 1.5, cp: i % 4 === 0
+        });
+        if (i % 2 === 0) this._addPickup(x, y + 1.15, z, i % 6 === 0);
+      }
+      this._addPlat(0, y + 1.8, 0, 7.5, 1.2, 7.5, 0xffd34d);
+      this._addGoal(0, y + 2.5, 0);
+      this.px = 0; this.py = 1.2; this.pz = 0;
+      this.spawnPos = { x: 0, y: 1.2, z: 0 };
+      this.camYaw = 0; this.camPitch = 0.4; this.camDist = 12;
     },
 
     _buildCustom(objects) {

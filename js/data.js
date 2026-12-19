@@ -40,6 +40,12 @@
     { id: "propeller", name: "Zoom Propeller", category: "hats", slot: "hat", rarity: "rare", price: { currency: "gems", amount: 18 }, featured: false,
       desc: "It spins. It does not help you fly. It does look awesome.",
       look: { style: "propeller", color: "#ff9a3d", accent: "#4f8cff" } },
+    { id: "hat_viking", name: "Viking Helm", category: "hats", slot: "hat", rarity: "rare", price: { currency: "coins", amount: 460 }, featured: false,
+      desc: "Iron horned helmet forged for fearless obby climbers.",
+      look: { style: "viking", color: "#64748b", accent: "#f8fafc" } },
+    { id: "hat_wizard", name: "Star Wizard Hat", category: "hats", slot: "hat", rarity: "epic", price: { currency: "gems", amount: 26 }, featured: true,
+      desc: "Tall midnight-blue hat covered in golden magic stars.",
+      look: { style: "wizard", color: "#312e81", accent: "#ffd34d" } },
 
     // ---------------- FACES ----------------
     { id: "smile", name: "Sunny Smile", category: "faces", slot: "face", rarity: "common", price: { currency: "coins", amount: 100 }, featured: false,
@@ -94,6 +100,12 @@
     { id: "back_sword", name: "Pixel Blade", category: "back", slot: "back", rarity: "rare", price: { currency: "coins", amount: 480 }, featured: false,
       desc: "Strapped across your back — sharp look, zero weight.",
       look: { style: "sword", color: "#38bdf8", accent: "#fbbf24" } },
+    { id: "back_guitar", name: "Rocket Guitar", category: "back", slot: "back", rarity: "rare", price: { currency: "coins", amount: 520 }, featured: false,
+      desc: "Electric neon guitar built for Sunset Island jam sessions.",
+      look: { style: "guitar", color: "#ec4899", accent: "#fde047" } },
+    { id: "back_shield", name: "Wave Shield", category: "back", slot: "back", rarity: "epic", price: { currency: "gems", amount: 24 }, featured: false,
+      desc: "Glowing ocean-blue shield embossed with the Blockwave crest.",
+      look: { style: "shield", color: "#0284c7", accent: "#7de8ff" } },
 
     // ---------------- HAIR ----------------
     { id: "hair_spiky", name: "Spiky Hero Hair", category: "hair", slot: "hair", rarity: "common", price: { currency: "coins", amount: 120 }, featured: true,
@@ -134,6 +146,18 @@
     { id: "acc_horns", name: "Frost Horns", category: "accessories", slot: "accessory", rarity: "legendary", price: { currency: "gems", amount: 48 }, featured: true,
       desc: "Crystalline ice horns forged in the coldest peaks.",
       look: { style: "horns", color: "#7de8ff", accent: "#e0f7ff" } },
+    { id: "acc_eyepatch", name: "Pirate Eyepatch", category: "accessories", slot: "accessory", rarity: "common", price: { currency: "coins", amount: 150 }, featured: false,
+      desc: "Classic captain patch for surviving the high tide.",
+      look: { style: "eyepatch", color: "#0f172a", accent: "#475569" } },
+    { id: "acc_bowtie", name: "Ruby Bowtie", category: "accessories", slot: "accessory", rarity: "common", price: { currency: "coins", amount: 130 }, featured: false,
+      desc: "Dapper crimson bowtie for fancy island hangouts.",
+      look: { style: "bowtie", color: "#e11d48", accent: "#fda4af" } },
+    { id: "acc_mask", name: "Cyber Mask", category: "accessories", slot: "accessory", rarity: "epic", price: { currency: "gems", amount: 22 }, featured: true,
+      desc: "Sleek dark visor mask with glowing aqua vents.",
+      look: { style: "mask", color: "#1e293b", accent: "#4fe3e0" } },
+    { id: "acc_halo_ring", name: "Neon Aura Ring", category: "accessories", slot: "accessory", rarity: "legendary", price: { currency: "gems", amount: 52 }, featured: true,
+      desc: "A floating energy halo orbiting right around your head.",
+      look: { style: "auraring", color: "#a855f7", accent: "#7de8ff" } },
 
     // ---------------- TRAILS ----------------
     { id: "bubbles", name: "Bubble Trail", category: "trails", slot: "trail", rarity: "common", price: { currency: "coins", amount: 180 }, featured: false,
@@ -269,6 +293,24 @@
       tagline: "Build droppers, print coins, get rich", rating: 91, players: "5.3K", badge: "CLASSIC", badgeClass: "new",
       desc: "Buy and upgrade coin droppers on your own floating 3D base. Loose coins drift right into your pockets — reinvest them and watch the numbers snowball.",
       reward: "Passive coin droppers — gems from the Gem Press", accent: "#c98a00"
+    },
+    {
+      id: "arena", title: "Laser Arena 3D", genre: "Survival", genreKey: "survival",
+      tagline: "Neon cyber arena with jump pads & energy orbs", rating: 94, players: "9.2K", badge: "3D LIVE", badgeClass: "hot",
+      desc: "Drop into a glowing 3D multiplayer arena! Bounce off launch pads, weave around neon cover pillars, collect energy orbs, and out-jump your friends.",
+      reward: "Live energy orbs & multiplayer action", accent: "#e879f9"
+    },
+    {
+      id: "hangout", title: "Island Hangout 3D", genre: "Hangout", genreKey: "hangout",
+      tagline: "Chill sunset island with campfire & lookout tower", rating: 97, players: "14.5K", badge: "SOCIAL", badgeClass: "new",
+      desc: "Explore a cozy floating 3D sunset island with friends! Climb the lookout tower, relax by the glowing campfire, and show off your avatar.",
+      reward: "Social hangout · live 3D multiplayer", accent: "#fb923c"
+    },
+    {
+      id: "parkour", title: "Rainbow Parkour 3D", genre: "Obby", genreKey: "obby",
+      tagline: "Climb the spiral rainbow tower in the clouds", rating: 95, players: "10.8K", badge: "HOT", badgeClass: "hot",
+      desc: "Sprint and leap up a giant 3D spiral rainbow tower with drifting platforms, speed jumps, and a golden crown at the summit!",
+      reward: "Summit reward: 150 coins + 4 gems", accent: "#38bdf8"
     }
   ];
 

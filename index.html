@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Blockwave — Play. Create. Survive.</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=17">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=18">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#7a5cff">
-<link rel="stylesheet" href="css/style.css?v=17">
-<link rel="stylesheet" href="css/auth.css?v=17">
-<link rel="stylesheet" href="css/game.css?v=17">
-<link rel="stylesheet" href="css/platform.css?v=17">
+<link rel="stylesheet" href="css/style.css?v=18">
+<link rel="stylesheet" href="css/auth.css?v=18">
+<link rel="stylesheet" href="css/game.css?v=18">
+<link rel="stylesheet" href="css/platform.css?v=18">
 </head>
 <body>
 <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -119,6 +119,10 @@
     <input id="hubSearch" type="search" placeholder="Search games..." autocomplete="off" aria-label="Search games">
   </div>
   <div class="topbar-right">
+    <button class="btn btn-ghost btn-sm" id="inboxToggleBtn" title="Friend Requests Inbox" style="position:relative">
+      <span data-icon="mail"></span><span class="nav-label">Inbox</span>
+      <span class="notif-badge" id="inboxBadge" hidden>0</span>
+    </button>
     <button class="dev-toggle-btn" id="devConsoleToggle" title="Open Dev Console (`)" hidden><span data-icon="terminal"></span><span>Dev</span><kbd>`</kbd></button>
     <div class="wallet" aria-label="Wallet">
       <div class="currency coins" title="Coins"><span class="coin-ico" data-icon="coin"></span><span id="coinCount">0</span></div>
@@ -170,9 +174,8 @@
       <div class="rbx-section-head">
         <h2><span data-icon="users"></span>Friends <span class="rbx-count" id="crewOnlineCount">0 friends</span></h2>
         <form id="addFriendForm" style="display:flex;gap:6px;align-items:center">
-          <input id="addFriendInput" class="dev-input" type="text" placeholder="Username to request..." maxlength="16" style="max-width:190px;padding:6px 10px">
-          <button class="btn btn-glass btn-sm" type="submit"><span data-icon="plus"></span>Send Request</button>
-          <button class="btn btn-ghost btn-sm" type="button" id="openMessagesBtn"><span data-icon="mail"></span>Messages</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="openMessagesBtn" style="position:relative"><span data-icon="mail"></span>Messages<span class="notif-badge" id="msgBadge" hidden>0</span></button>
+          <button class="btn btn-glass btn-sm" type="button" id="openInboxBtn2" style="position:relative"><span data-icon="users"></span>Requests<span class="notif-badge" id="reqBadge2" hidden>0</span></button>
         </form>
       </div>
       <div id="friendRequestsBox" class="req-box" hidden></div>
@@ -197,6 +200,7 @@
           <button class="genre-pill" data-genre="simulator">Simulator</button>
           <button class="genre-pill" data-genre="obby">Obby</button>
           <button class="genre-pill" data-genre="tycoon">Tycoon</button>
+          <button class="genre-pill" data-genre="hangout">Hangout</button>
           <button class="genre-pill" data-genre="community">Community</button>
         </div>
       </div>
@@ -243,7 +247,7 @@
 
     <div class="section-row">
       <h2 class="row-title">Fresh in the Catalog</h2>
-      <button class="link-btn" data-nav="catalog">View all 38 items <span data-icon="arrowRight"></span></button>
+      <button class="link-btn" data-nav="catalog">View all 46 items <span data-icon="arrowRight"></span></button>
     </div>
     <div class="home-catalog" id="homeCatalog"></div>
   </section>
@@ -584,7 +588,7 @@
     <div class="dev-section" data-devpane="account" hidden>
       <span class="dev-label">Catalog &amp; Inventory</span>
       <div class="dev-row">
-        <button class="dev-btn cyan" id="devUnlockAll">Unlock All 38 Items</button>
+        <button class="dev-btn cyan" id="devUnlockAll">Unlock All 46 Items</button>
         <button class="dev-btn danger" id="devClearItems">Clear Owned</button>
       </div>
       <span class="dev-label" style="margin-top:4px">Daily Streak</span>
@@ -628,6 +632,23 @@
   </form>
 </div>
 
+<!-- ============================== FRIEND INBOX DRAWER ============================== -->
+<div class="chat-drawer" id="inboxDrawer" hidden role="dialog" aria-label="Friend Requests Inbox" style="left:auto;right:18px;border-color:rgba(157,140,255,0.5)">
+  <div class="dev-head">
+    <span class="dev-head-title"><span data-icon="users"></span><span>FRIEND INBOX</span></span>
+    <button class="dev-close" id="inboxCloseBtn" aria-label="Close inbox"><span data-icon="x"></span></button>
+  </div>
+  <div style="padding:10px 12px;border-bottom:1px solid var(--stroke)">
+    <form id="inboxSendForm" style="display:flex;gap:6px">
+      <input id="inboxSendInput" class="dev-input" type="text" maxlength="16" placeholder="Send request by username..." autocomplete="off">
+      <button class="dev-btn cyan" type="submit">Send</button>
+    </form>
+  </div>
+  <div class="chat-messages" id="inboxList">
+    <div class="muted" style="font-size:12.5px;text-align:center;margin:auto">No pending friend requests.</div>
+  </div>
+</div>
+
 <!-- ============================== MESSAGES DRAWER ============================== -->
 <div class="chat-drawer" id="chatDrawer" hidden role="dialog" aria-label="Messages">
   <div class="dev-head">
@@ -648,22 +669,23 @@
 <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase-client.js?v=17"></script>
-<script src="js/multiplayer.js?v=17"></script>
-<script src="js/icons.js?v=17"></script>
-<script src="js/data.js?v=17"></script>
-<script src="js/store.js?v=17"></script>
-<script src="js/vendor/three.min.js?v=17"></script>
-<script src="js/three-kit.js?v=17"></script>
-<script src="js/world3d.js?v=17"></script>
-<script src="js/avatar.js?v=17"></script>
-<script src="js/catalog.js?v=17"></script>
-<script src="js/rewards.js?v=17"></script>
-<script src="js/render.js?v=17"></script>
-<script src="js/game.js?v=17"></script>
-<script src="js/games-hub.js?v=17"></script>
-<script src="js/creator.js?v=17"></script>
-<script src="js/devconsole.js?v=17"></script>
-<script src="js/app.js?v=17"></script>
+<script src="js/supabase-client.js?v=18"></script>
+<script src="js/filter.js?v=18"></script>
+<script src="js/multiplayer.js?v=18"></script>
+<script src="js/icons.js?v=18"></script>
+<script src="js/data.js?v=18"></script>
+<script src="js/store.js?v=18"></script>
+<script src="js/vendor/three.min.js?v=18"></script>
+<script src="js/three-kit.js?v=18"></script>
+<script src="js/world3d.js?v=18"></script>
+<script src="js/avatar.js?v=18"></script>
+<script src="js/catalog.js?v=18"></script>
+<script src="js/rewards.js?v=18"></script>
+<script src="js/render.js?v=18"></script>
+<script src="js/game.js?v=18"></script>
+<script src="js/games-hub.js?v=18"></script>
+<script src="js/creator.js?v=18"></script>
+<script src="js/devconsole.js?v=18"></script>
+<script src="js/app.js?v=18"></script>
 </body>
 </html>

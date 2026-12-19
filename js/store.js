@@ -201,6 +201,8 @@
 
       if (!/^[A-Za-z0-9_]{3,16}$/.test(username))
         throw new Error("Username must be 3–16 characters (letters, numbers, underscores).");
+      if (window.BWFilter && !window.BWFilter.isUsernameAllowed(username))
+        throw new Error("That username is not allowed by Blockwave's safety filter.");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
         throw new Error("Please enter a valid email address.");
       if (password.length < 6)
@@ -458,6 +460,34 @@
       await this.syncFriendRequests();
     },
 
+    async getUnreadCounts() {
+      const client = sb();
+      if (!client || !this.current) return {};
+      try {
+        const readMap = readJSON("blockwave_msg_read_v1_" + this.current.id, {});
+        const { data } = await client
+          .from("messages")
+          .select("from_id, created_at")
+          .eq("to_id", this.current.id)
+          .order("created_at", { ascending: false })
+          .limit(100);
+        const counts = {};
+        (data || []).forEach(m => {
+          const lastRead = readMap[m.from_id] || 0;
+          if (new Date(m.created_at).getTime() > lastRead) {
+            counts[m.from_id] = (counts[m.from_id] || 0) + 1;
+          }
+        });
+        return counts;
+      } catch (e) { return {}; }
+    },
+    markThreadRead(friendId) {
+      if (!this.current || !friendId) return;
+      const key = "blockwave_msg_read_v1_" + this.current.id;
+      const readMap = readJSON(key, {});
+      readMap[friendId] = Date.now();
+      writeJSON(key, readMap);
+    },
     async loadMessages(friendId) {
       const client = sb();
       if (!client || !this.current || !friendId) return [];
@@ -472,7 +502,8 @@
 
     async sendMessage(friendId, body) {
       const client = sb();
-      const text = String(body || "").trim().slice(0, 500);
+      let text = String(body || "").trim().slice(0, 500);
+      if (window.BWFilter) text = window.BWFilter.cleanText(text);
       if (!client || !this.current || !friendId || !text) return null;
       const { data, error } = await client
         .from("messages")

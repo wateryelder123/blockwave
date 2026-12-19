@@ -104,7 +104,10 @@
         flood: `<defs><linearGradient id="gt_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1747"/><stop offset=".6" stop-color="#2c4e9a"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs><rect width="320" height="180" fill="url(#gt_${id})"/><rect x="42" y="108" width="90" height="16" rx="4" fill="#e0a45f"/><rect x="165" y="76" width="96" height="16" rx="4" fill="#e0a45f"/><rect x="195" y="42" width="22" height="34" rx="4" fill="#3b82f6"/><rect x="197" y="24" width="18" height="18" rx="4" fill="#f2c3a2"/><path d="M0 138 Q40 122 80 138 T160 138 T240 138 T320 138 V180 H0 Z" fill="#38bdf8" opacity=".85"/><circle cx="88" cy="88" r="9" fill="#ffd34d"/>`,
         simulator: `<defs><linearGradient id="gt_${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#062c2b"/><stop offset="1" stop-color="#0f766e"/></linearGradient></defs><rect width="320" height="180" fill="url(#gt_${id})"/><circle cx="160" cy="92" r="56" fill="none" stroke="#4fe3e0" stroke-width="3" opacity=".45"/><circle cx="105" cy="70" r="11" fill="#ffd34d"/><circle cx="220" cy="115" r="10" fill="#ffd34d"/><polygon points="160,52 178,76 160,100 142,76" fill="#4fe3e0"/><polygon points="225,46 238,62 225,78 212,62" fill="#7de8ff"/><polygon points="90,122 102,136 90,150 78,136" fill="#7de8ff"/>`,
         obby: `<defs><linearGradient id="gt_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e40af"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs><rect width="320" height="180" fill="url(#gt_${id})"/><rect x="30" y="132" width="66" height="14" rx="4" fill="#fb923c"/><rect x="108" y="102" width="64" height="14" rx="4" fill="#34d399"/><rect x="184" y="72" width="64" height="14" rx="4" fill="#a78bfa"/><rect x="234" y="38" width="52" height="14" rx="4" fill="#facc15"/><rect x="252" y="16" width="16" height="22" rx="3" fill="#ffd34d"/><circle cx="72" cy="52" r="18" fill="#ffffff" opacity=".2"/>`,
-        tycoon: `<defs><linearGradient id="gt_${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c1654"/><stop offset="1" stop-color="#92400e"/></linearGradient></defs><rect width="320" height="180" fill="url(#gt_${id})"/><rect x="36" y="110" width="210" height="22" rx="4" fill="#334155"/><rect x="52" y="64" width="46" height="32" rx="5" fill="#f0b429"/><rect x="116" y="64" width="46" height="32" rx="5" fill="#2e9be6"/><rect x="228" y="78" width="64" height="62" rx="8" fill="#10b981"/><circle cx="145" cy="106" r="8" fill="#ffd34d"/><circle cx="185" cy="106" r="8" fill="#ffd34d"/><circle cx="208" cy="106" r="7" fill="#4fe3e0"/>`
+        tycoon: `<defs><linearGradient id="gt_${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c1654"/><stop offset="1" stop-color="#92400e"/></linearGradient></defs><rect width="320" height="180" fill="url(#gt_${id})"/><rect x="36" y="110" width="210" height="22" rx="4" fill="#334155"/><rect x="52" y="64" width="46" height="32" rx="5" fill="#f0b429"/><rect x="116" y="64" width="46" height="32" rx="5" fill="#2e9be6"/><rect x="228" y="78" width="64" height="62" rx="8" fill="#10b981"/><circle cx="145" cy="106" r="8" fill="#ffd34d"/><circle cx="185" cy="106" r="8" fill="#ffd34d"/><circle cx="208" cy="106" r="7" fill="#4fe3e0"/>`,
+        arena: `<defs><linearGradient id="gt_${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#170a3b"/><stop offset="1" stop-color="#a21caf"/></linearGradient></defs><rect width="320" height="180" fill="url(#gt_${id})"/><rect x="40" y="128" width="240" height="12" rx="4" fill="#e879f9" opacity=".8"/><rect x="64" y="82" width="38" height="46" rx="4" fill="#312e81"/><rect x="218" y="82" width="38" height="46" rx="4" fill="#312e81"/><rect x="128" y="66" width="64" height="14" rx="4" fill="#4f8cff"/><circle cx="160" cy="44" r="11" fill="#4fe3e0"/><rect x="110" y="118" width="28" height="10" rx="3" fill="#34d399"/><rect x="182" y="118" width="28" height="10" rx="3" fill="#34d399"/>`,
+        hangout: `<defs><linearGradient id="gt_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1d52"/><stop offset=".6" stop-color="#f97316"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs><rect width="320" height="180" fill="url(#gt_${id})"/><rect x="24" y="126" width="272" height="54" rx="8" fill="#3ca370"/><rect x="52" y="72" width="14" height="56" fill="#6b4423"/><rect x="34" y="42" width="50" height="36" rx="6" fill="#22c55e"/><rect x="232" y="66" width="52" height="62" rx="4" fill="#b57c4a"/><polygon points="160,82 178,126 142,126" fill="#ff7a2f"/><circle cx="160" cy="112" r="9" fill="#fde047"/>`,
+        parkour: `<defs><linearGradient id="gt_${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f2c59"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><rect width="320" height="180" fill="url(#gt_${id})"/><rect x="28" y="136" width="46" height="12" rx="4" fill="#ff4d6d"/><rect x="78" y="116" width="46" height="12" rx="4" fill="#ff9a3d"/><rect x="128" y="96" width="46" height="12" rx="4" fill="#ffd34d"/><rect x="178" y="76" width="46" height="12" rx="4" fill="#34d399"/><rect x="228" y="56" width="46" height="12" rx="4" fill="#a78bfa"/><circle cx="252" cy="34" r="11" fill="#ffd34d"/>`
       };
       const inner = art[id] || `<defs><linearGradient id="gt_${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14183a"/><stop offset="1" stop-color="${accent}"/></linearGradient></defs><rect width="320" height="180" fill="url(#gt_${id})"/><rect x="44" y="116" width="84" height="16" rx="4" fill="#5b9bff"/><rect x="148" y="88" width="76" height="16" rx="4" fill="#34d399"/><rect x="218" y="54" width="64" height="16" rx="4" fill="#ffd34d"/><circle cx="186" cy="64" r="9" fill="#ffd34d"/><polygon points="86,92 96,104 86,116 76,104" fill="#4fe3e0"/>`;
       return `<svg class="gc-thumb-svg" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${inner}</svg>`;
@@ -166,7 +169,7 @@
               <span class="crew-status${inGame ? " ingame" : ""}">${statusText}</span>
               <div style="display:flex;gap:4px;margin-top:2px;flex-wrap:wrap;justify-content:center">
                 ${inGame ? `<button class="gc-mini-btn" data-joinfriend="${live.game}" style="font-size:10px;padding:2px 6px;background:rgba(16,185,129,.25);border-color:rgba(16,185,129,.55);color:#6ee7b7">Join</button>` : ""}
-                <button class="gc-mini-btn" data-chatfriend="${f.id}" data-chatname="${f.username}" style="font-size:10px;padding:2px 6px">Chat</button>
+                <button class="gc-mini-btn" data-chatfriend="${f.id}" data-chatname="${f.username}" style="position:relative;font-size:10px;padding:2px 6px">Chat${(this._unreadMap && this._unreadMap[f.id]) ? `<span class="notif-badge" style="top:-7px;right:-7px;min-width:15px;height:15px;font-size:9px">${this._unreadMap[f.id]}</span>` : ""}</button>
                 <button class="gc-mini-btn" data-rmfriend="${f.username}" style="font-size:10px;padding:2px 6px">×</button>
               </div>
             </div>`;
@@ -291,37 +294,77 @@
       });
     },
 
+    _unreadMap: {},
     renderFriendRequests() {
-      const box = document.getElementById("friendRequestsBox");
-      if (!box) return;
       const incoming = Store.getIncomingRequests ? Store.getIncomingRequests() : [];
       const outgoing = Store.getOutgoingRequests ? Store.getOutgoingRequests() : [];
-      if (!incoming.length && !outgoing.length) { box.hidden = true; return; }
-      box.hidden = false;
-      const inHtml = incoming.map(r => `<div class="req-row">
-        <span><b>${r.username}</b> wants to be your friend</span>
+      const b1 = document.getElementById("inboxBadge");
+      const b2 = document.getElementById("reqBadge2");
+      [b1, b2].forEach(b => {
+        if (!b) return;
+        b.textContent = incoming.length;
+        b.hidden = incoming.length === 0;
+      });
+      // inline preview box (if any) stays hidden now that Inbox drawer handles requests cleanly
+      const box = document.getElementById("friendRequestsBox");
+      if (box) box.hidden = true;
+      this.renderInbox();
+    },
+
+    openInbox() {
+      const drawer = document.getElementById("inboxDrawer");
+      if (!drawer) return;
+      drawer.hidden = false;
+      if (Store.syncFriendRequests) Store.syncFriendRequests();
+      this.renderInbox();
+    },
+    closeInbox() {
+      const drawer = document.getElementById("inboxDrawer");
+      if (drawer) drawer.hidden = true;
+    },
+    renderInbox() {
+      const list = document.getElementById("inboxList");
+      if (!list) return;
+      const incoming = Store.getIncomingRequests ? Store.getIncomingRequests() : [];
+      const outgoing = Store.getOutgoingRequests ? Store.getOutgoingRequests() : [];
+      if (!incoming.length && !outgoing.length) {
+        list.innerHTML = `<div class="muted" style="font-size:12.5px;text-align:center;margin:auto">Your inbox is empty — send a friend request above!</div>`;
+        return;
+      }
+      const inHtml = incoming.map(r => `<div class="req-row" style="padding:10px;border-radius:12px;background:rgba(122,92,255,0.14);border:1px solid rgba(157,140,255,0.35)">
+        <span><b>${r.username}</b><br><small class="muted">Friend Request</small></span>
         <span class="req-actions">
           <button class="dev-btn active" data-accreq="${r.id}">Accept</button>
           <button class="dev-btn danger" data-decreq="${r.id}">Decline</button>
         </span>
       </div>`).join("");
-      const outHtml = outgoing.map(r => `<div class="req-row">
-        <span class="muted">Request sent to <b>${r.username}</b> (pending...)</span>
+      const outHtml = outgoing.map(r => `<div class="req-row" style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.05);border:1px solid var(--stroke)">
+        <span class="muted">Sent to <b>${r.username}</b><br><small>Pending...</small></span>
         <button class="dev-btn" data-decreq="${r.id}">Cancel</button>
       </div>`).join("");
-      box.innerHTML = inHtml + outHtml;
-      box.querySelectorAll("[data-accreq]").forEach(btn => {
+      list.innerHTML = inHtml + outHtml;
+      list.querySelectorAll("[data-accreq]").forEach(btn => {
         btn.addEventListener("click", async () => {
           await Store.acceptFriendRequest(btn.dataset.accreq);
           this.toast("Friend request accepted!", "success", "users");
         });
       });
-      box.querySelectorAll("[data-decreq]").forEach(btn => {
+      list.querySelectorAll("[data-decreq]").forEach(btn => {
         btn.addEventListener("click", async () => {
           await Store.declineFriendRequest(btn.dataset.decreq);
           this.toast("Friend request removed.", "info");
         });
       });
+    },
+
+    async refreshUnreadBadges() {
+      if (!Store.current || !Store.getUnreadCounts) return;
+      const counts = await Store.getUnreadCounts();
+      this._unreadMap = counts || {};
+      const total = Object.values(this._unreadMap).reduce((a, b) => a + b, 0);
+      const mb = document.getElementById("msgBadge");
+      if (mb) { mb.textContent = total; mb.hidden = total === 0; }
+      if (this.view === "home") this.renderHomePlatform();
     },
 
     /* ------------------------------ Messages Drawer ----------------------------- */
@@ -335,8 +378,16 @@
       const bar = document.getElementById("chatFriendsBar");
       if (friendId) this._chatFriendId = friendId;
       else if (!this._chatFriendId && friends.length) this._chatFriendId = friends[0].id;
+      if (this._chatFriendId && Store.markThreadRead) {
+        Store.markThreadRead(this._chatFriendId);
+        if (this._unreadMap) delete this._unreadMap[this._chatFriendId];
+        this.refreshUnreadBadges();
+      }
       bar.innerHTML = friends.length
-        ? friends.map(f => `<button class="chat-friend-pill${f.id === this._chatFriendId ? " active" : ""}" data-cfid="${f.id}" data-cfname="${f.username}">${f.username}</button>`).join("")
+        ? friends.map(f => {
+            const u = (this._unreadMap && this._unreadMap[f.id]) || 0;
+            return `<button class="chat-friend-pill${f.id === this._chatFriendId ? " active" : ""}" data-cfid="${f.id}" data-cfname="${f.username}">${f.username}${u ? `<span class="notif-badge" style="top:-6px;right:-6px;min-width:15px;height:15px;font-size:9px">${u}</span>` : ""}</button>`;
+          }).join("")
         : `<span class="muted" style="font-size:12px">Add a friend first to chat!</span>`;
       bar.querySelectorAll("[data-cfid]").forEach(b => {
         b.addEventListener("click", () => this.openChat(b.dataset.cfid, b.dataset.cfname));
@@ -346,7 +397,10 @@
       this._refreshChat();
       if (this._chatTimer) clearInterval(this._chatTimer);
       this._chatTimer = setInterval(() => {
-        if (!drawer.hidden && this._chatFriendId) this._refreshChat();
+        if (!drawer.hidden && this._chatFriendId) {
+          Store.markThreadRead(this._chatFriendId);
+          this._refreshChat();
+        }
       }, 4000);
     },
     closeChat() {
@@ -617,6 +671,27 @@
       });
       const openMsgBtn = document.getElementById("openMessagesBtn");
       if (openMsgBtn) openMsgBtn.addEventListener("click", () => this.openChat());
+      const openInboxBtn = document.getElementById("inboxToggleBtn");
+      if (openInboxBtn) openInboxBtn.addEventListener("click", () => this.openInbox());
+      const openInboxBtn2 = document.getElementById("openInboxBtn2");
+      if (openInboxBtn2) openInboxBtn2.addEventListener("click", () => this.openInbox());
+      const closeInboxBtn = document.getElementById("inboxCloseBtn");
+      if (closeInboxBtn) closeInboxBtn.addEventListener("click", () => this.closeInbox());
+      const inboxSendForm = document.getElementById("inboxSendForm");
+      if (inboxSendForm) {
+        inboxSendForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const inp = document.getElementById("inboxSendInput");
+          const res = await Store.sendFriendRequest(inp.value);
+          if (res.ok) {
+            inp.value = "";
+            this.toast(`Friend request sent to ${res.username}!`, "success", "users");
+            this.renderInbox();
+          } else {
+            this.toast(res.message, "error", "info");
+          }
+        });
+      }
       const closeChatBtn = document.getElementById("chatCloseBtn");
       if (closeChatBtn) closeChatBtn.addEventListener("click", () => this.closeChat());
       const chatForm = document.getElementById("chatForm");
@@ -632,8 +707,11 @@
         });
       }
       setInterval(() => {
-        if (Store.current && Store.syncFriendRequests) Store.syncFriendRequests();
-      }, 12000);
+        if (Store.current) {
+          if (Store.syncFriendRequests) Store.syncFriendRequests();
+          this.refreshUnreadBadges();
+        }
+      }, 10000);
 
       // search & genre pills
       const search = document.getElementById("hubSearch");
