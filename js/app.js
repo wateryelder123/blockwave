@@ -145,32 +145,31 @@
       const wav = document.getElementById("homeWelcomeAvatar");
       if (wav && window.Avatar) Avatar.render(wav, Avatar.lookFor(Store.state.equipped));
 
-      // Crew / Friends strip
+      // Friends strip (0 until you add other registered users!)
       const crewEl = document.getElementById("crewStrip");
       const crewCnt = document.getElementById("crewOnlineCount");
-      if (crewEl && D.CREW) {
-        const online = D.CREW.filter(c => c.online).length;
-        if (crewCnt) crewCnt.textContent = `${online} online`;
-        crewEl.innerHTML = D.CREW.map(c => {
-          const inGame = c.status && c.status.game;
-          const dotCls = inGame ? "ingame" : (c.online ? "online" : "");
-          return `<button class="crew-card" data-join="${inGame || ""}" title="${c.name} — ${c.status ? c.status.text : ""}">
-            <span class="crew-av-wrap"><span data-crew-av="${c.id}"></span><i class="crew-dot ${dotCls}"></i></span>
-            <span class="crew-name">${c.name}</span>
-            <span class="crew-status${inGame ? " ingame" : ""}">${c.status ? c.status.text : "Offline"}</span>
-          </button>`;
-        }).join("");
-        crewEl.querySelectorAll("[data-crew-av]").forEach(slot => {
-          const rec = D.CREW.find(x => x.id === slot.dataset.crewAv);
-          if (rec && window.Avatar) Avatar.render(slot, Avatar.lookFor(rec.eq || {}));
-        });
-        crewEl.querySelectorAll("[data-join]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const g = btn.dataset.join;
-            if (g) window.GamesHub.open(g);
-            else this.toast(`${btn.querySelector(".crew-name").textContent} is currently hanging out in Blockwave.`, "info", "users");
+      if (crewEl) {
+        const friends = Store.getFriendRecords ? Store.getFriendRecords() : [];
+        if (crewCnt) crewCnt.textContent = `${friends.length} friend${friends.length === 1 ? "" : "s"}`;
+        if (!friends.length) {
+          crewEl.innerHTML = `<div class="muted" style="font-size:13px;padding:8px 4px">You have 0 friends yet. Create another account or enter a username above to add a friend!</div>`;
+        } else {
+          crewEl.innerHTML = friends.map(f => `<div class="crew-card" title="${f.username}">
+            <span class="crew-av-wrap"><span data-friend-av="${f.username}"></span><i class="crew-dot online"></i></span>
+            <span class="crew-name">${f.username}</span>
+            <button class="gc-mini-btn" data-rmfriend="${f.username}" style="margin-top:2px;font-size:10px;padding:2px 6px">Remove</button>
+          </div>`).join("");
+          crewEl.querySelectorAll("[data-friend-av]").forEach(slot => {
+            const rec = friends.find(x => x.username === slot.dataset.friendAv);
+            if (rec && window.Avatar) Avatar.render(slot, Avatar.lookFor(rec.equipped || {}));
           });
-        });
+          crewEl.querySelectorAll("[data-rmfriend]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              Store.removeFriend(btn.dataset.rmfriend);
+              this.toast(`Removed ${btn.dataset.rmfriend} from friends.`, "info");
+            });
+          });
+        }
       }
 
       // Continue row
@@ -524,6 +523,20 @@
           this.genreFilter = btn.dataset.genre;
           pills.querySelectorAll(".genre-pill").forEach(p => p.classList.toggle("active", p === btn));
           this.renderHomePlatform();
+        });
+      }
+      const addFriendForm = document.getElementById("addFriendForm");
+      if (addFriendForm) {
+        addFriendForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const inp = document.getElementById("addFriendInput");
+          const res = Store.addFriend(inp.value);
+          if (res.ok) {
+            inp.value = "";
+            this.toast(`Added ${res.username} as a friend!`, "success", "users");
+          } else {
+            this.toast(res.message, "error", "info");
+          }
         });
       }
     },

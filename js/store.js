@@ -18,12 +18,11 @@
   }
 
   function defaultState() {
-    const starterFriends = (window.BWData && window.BWData.STARTER_FRIENDS) ? window.BWData.STARTER_FRIENDS.slice() : [];
     return {
       coins: 500, gems: 10, owned: [], equipped: {},
       streak: 0, lastClaim: null, best: {},
       runs: 0, wins: 0, coinsEarned: 0, createdAt: Date.now(), welcome: true,
-      friends: starterFriends,
+      friends: [],
       simUpgrades: { value: 0, speed: 0, magnet: 0, luck: 0 },
       tycoon: { droppers: { coin: 0, fast: 0, gem: 0, mega: 0 }, totalMinted: 0 },
       obbyBest: { time: null, clears: 0 },
@@ -208,6 +207,40 @@
       if (!this.state || !gameId) return;
       this.state.recentGames = [gameId].concat(this.state.recentGames.filter(id => id !== gameId)).slice(0, 8);
       this.save();
+    },
+    /* ------------------------------ friends ----------------------------- */
+    addFriend(username) {
+      if (!this.current || !this.state) return { ok: false, message: "Log in first." };
+      const target = String(username || "").trim();
+      if (!target) return { ok: false, message: "Enter a username." };
+      const key = target.toLowerCase();
+      if (key === this.current.username.toLowerCase())
+        return { ok: false, message: "You cannot add yourself." };
+      const users = this.users();
+      const rec = users[key];
+      if (!rec) return { ok: false, message: `No user named "${target}" found in this browser's datastore.` };
+      if (!Array.isArray(this.state.friends)) this.state.friends = [];
+      if (this.state.friends.includes(key))
+        return { ok: false, message: `${rec.username} is already your friend.` };
+      this.state.friends.push(key);
+      this.save();
+      return { ok: true, username: rec.username };
+    },
+    removeFriend(username) {
+      if (!this.state || !Array.isArray(this.state.friends)) return;
+      const key = String(username || "").toLowerCase();
+      this.state.friends = this.state.friends.filter(f => f !== key);
+      this.save();
+    },
+    getFriendRecords() {
+      if (!this.state || !Array.isArray(this.state.friends)) return [];
+      const users = this.users();
+      return this.state.friends.map(key => {
+        const rec = users[key];
+        if (!rec) return null;
+        const st = readJSON(STATE_PREFIX + key, null);
+        return { username: rec.username, equipped: (st && st.equipped) || {} };
+      }).filter(Boolean);
     },
     /* ------------------------- user-created games ----------------------- */
     getUserGames() {

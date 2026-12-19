@@ -11,7 +11,9 @@
 
   const CATEGORIES = [
     { id: "all", label: "All Items", icon: "bag" },
+    { id: "hair", label: "Hair", icon: "sparkles" },
     { id: "hats", label: "Hats", icon: "hat" },
+    { id: "accessories", label: "Accessories", icon: "star" },
     { id: "faces", label: "Faces", icon: "smile" },
     { id: "shirts", label: "Shirts", icon: "shirt" },
     { id: "back", label: "Back", icon: "backpack" },
@@ -86,6 +88,52 @@
     { id: "wings", name: "Sky Wings", category: "back", slot: "back", rarity: "epic", price: { currency: "gems", amount: 30 }, featured: true,
       desc: "Feathered wings of cloud-white and sky-blue. Glide in spirit.",
       look: { style: "wings", color: "#e9efff", accent: "#8fb4ff" } },
+    { id: "back_cape", name: "Royal Cape", category: "back", slot: "back", rarity: "epic", price: { currency: "gems", amount: 24 }, featured: true,
+      desc: "Sweeping crimson velvet cape trimmed with gold.",
+      look: { style: "cape", color: "#be123c", accent: "#ffd34d" } },
+    { id: "back_sword", name: "Pixel Blade", category: "back", slot: "back", rarity: "rare", price: { currency: "coins", amount: 480 }, featured: false,
+      desc: "Strapped across your back — sharp look, zero weight.",
+      look: { style: "sword", color: "#38bdf8", accent: "#fbbf24" } },
+
+    // ---------------- HAIR ----------------
+    { id: "hair_spiky", name: "Spiky Hero Hair", category: "hair", slot: "hair", rarity: "common", price: { currency: "coins", amount: 120 }, featured: true,
+      desc: "Classic blocky spikes with tons of main-character energy.",
+      look: { style: "spiky", color: "#3b2419", accent: "#6e4733" } },
+    { id: "hair_bob", name: "Wave Bob", category: "hair", slot: "hair", rarity: "common", price: { currency: "coins", amount: 140 }, featured: false,
+      desc: "Clean, sleek bob cut with soft ocean highlights.",
+      look: { style: "bob", color: "#22345c", accent: "#6292e8" } },
+    { id: "hair_curly", name: "Cloud Afro", category: "hair", slot: "hair", rarity: "rare", price: { currency: "coins", amount: 280 }, featured: false,
+      desc: "Voluminous curly puff that bounces with every jump.",
+      look: { style: "afro", color: "#2d1d16", accent: "#543a2e" } },
+    { id: "hair_ponytail", name: "Blaze Ponytail", category: "hair", slot: "hair", rarity: "rare", price: { currency: "coins", amount: 320 }, featured: true,
+      desc: "Swept-back flame-red ponytail tied with a gold scrunchy.",
+      look: { style: "ponytail", color: "#c93b2b", accent: "#ffd34d" } },
+    { id: "hair_anime", name: "Neon Spikes", category: "hair", slot: "hair", rarity: "epic", price: { currency: "gems", amount: 18 }, featured: true,
+      desc: "Gravity-defying electric cyan spikes that glow in the dark.",
+      look: { style: "spiky", color: "#0ea5e9", accent: "#7de8ff" } },
+    { id: "hair_galaxy", name: "Cosmic Flow", category: "hair", slot: "hair", rarity: "legendary", price: { currency: "gems", amount: 42 }, featured: true,
+      desc: "Long shimmering violet hair dusted with starlight.",
+      look: { style: "bob", color: "#5b21b6", accent: "#ff7ae6" } },
+
+    // ---------------- ACCESSORIES ----------------
+    { id: "acc_headphones", name: "DJ Headphones", category: "accessories", slot: "accessory", rarity: "rare", price: { currency: "coins", amount: 390 }, featured: true,
+      desc: "Bass-boosted cyan headphones for vibing in the obby.",
+      look: { style: "headphones", color: "#1e293b", accent: "#4fe3e0" } },
+    { id: "acc_scarf", name: "Winter Scarf", category: "accessories", slot: "accessory", rarity: "common", price: { currency: "coins", amount: 160 }, featured: false,
+      desc: "Cozy red-and-white striped scarf for Frozen Harbor.",
+      look: { style: "scarf", color: "#e11d48", accent: "#ffe4e6" } },
+    { id: "acc_catears", name: "Neon Cat Ears", category: "accessories", slot: "accessory", rarity: "epic", price: { currency: "gems", amount: 20 }, featured: true,
+      desc: "Glowing pink cat-ear headband. Instant style boost.",
+      look: { style: "catears", color: "#1f2937", accent: "#ff7ae6" } },
+    { id: "acc_chain", name: "Gold Chain", category: "accessories", slot: "accessory", rarity: "rare", price: { currency: "coins", amount: 550 }, featured: false,
+      desc: "Heavy chunky gold chain with a diamond pendant.",
+      look: { style: "chain", color: "#ffd34d", accent: "#7de8ff" } },
+    { id: "acc_bandana", name: "Pirate Bandana", category: "accessories", slot: "accessory", rarity: "common", price: { currency: "coins", amount: 180 }, featured: false,
+      desc: "Tied crimson bandana for high-seas flood runners.",
+      look: { style: "bandana", color: "#b91c1c", accent: "#fecaca" } },
+    { id: "acc_horns", name: "Frost Horns", category: "accessories", slot: "accessory", rarity: "legendary", price: { currency: "gems", amount: 48 }, featured: true,
+      desc: "Crystalline ice horns forged in the coldest peaks.",
+      look: { style: "horns", color: "#7de8ff", accent: "#e0f7ff" } },
 
     // ---------------- TRAILS ----------------
     { id: "bubbles", name: "Bubble Trail", category: "trails", slot: "trail", rarity: "common", price: { currency: "coins", amount: 180 }, featured: false,
@@ -102,13 +150,13 @@
       look: { style: "stars", color: "#ffe07a" } }
   ];
 
-  const SLOTS = ["hat", "face", "shirt", "back", "trail"];
-  const SLOT_LABELS = { hat: "Hat", face: "Face", shirt: "Shirt", back: "Back", trail: "Trail" };
+  const SLOTS = ["hair", "hat", "accessory", "face", "shirt", "back", "trail"];
+  const SLOT_LABELS = { hair: "Hair", hat: "Hat", accessory: "Accessory", face: "Face", shirt: "Shirt", back: "Back", trail: "Trail" };
 
   const DEFAULT_LOOK = {
-    skin: "#f2c3a2", hair: "#3a2a24", pants: "#1d2440", shoes: "#eef2ff",
+    skin: "#f2c3a2", hair: null, pants: "#1d2440", shoes: "#eef2ff",
     shirt: { style: "tee", color: "#3b82f6", accent: "#ffffff" },
-    face: { style: "smile" }, hat: null, back: null, trail: null
+    face: { style: "smile" }, hat: null, accessory: null, back: null, trail: null
   };
 
   const REWARDS = [

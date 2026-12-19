@@ -17,9 +17,13 @@
       document.getElementById("devConsoleToggle").addEventListener("click", () => this.toggle());
       document.getElementById("devCloseBtn").addEventListener("click", () => this.close());
 
-      // hotkeys: ` or Ctrl+Shift+D
+      // hotkeys: `, Ctrl+Shift+D, or Escape to close
       window.addEventListener("keydown", (e) => {
         if (!Store.current) return;
+        if (e.key === "Escape" && this.openState) {
+          this.close();
+          return;
+        }
         const inInput = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
         if ((e.key === "`" && !inInput) || (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "d")) {
           e.preventDefault();
@@ -205,7 +209,7 @@
       Store.state.owned = D.CATALOG.map(i => i.id);
       Store.save();
       this.log(`Unlocked all ${D.CATALOG.length} catalog items!`, "ok");
-      window.App.toast("All 24 catalog items unlocked!", "success", "sparkles");
+      window.App.toast(`All ${D.CATALOG.length} catalog items unlocked!`, "success", "sparkles");
     },
 
     log(msg, type) {

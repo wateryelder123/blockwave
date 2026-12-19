@@ -16,6 +16,64 @@
     return look;
   }
 
+  /* ---------- hair art, local origin = top-centre of head ---------- */
+  function hairArt(h) {
+    if (!h || typeof h !== "object") return "";
+    const c = h.color || "#3b2419", a = h.accent || "#6e4733";
+    switch (h.style) {
+      case "spiky": return `
+        <path d="M-42 22 L-40 0 L-32 -16 L-18 -8 L-10 -34 L4 -14 L16 -36 L26 -14 L40 -22 L42 22 Q28 8 16 14 Q0 2 -16 14 Q-28 6 -42 22 Z" fill="${c}"/>
+        <path d="M-10 -34 L-4 -14 M16 -36 L22 -14" stroke="${a}" stroke-width="3" stroke-linecap="round"/>`;
+      case "bob": return `
+        <path d="M-44 62 Q-46 -22 0 -24 Q46 -22 44 62 L32 62 L30 14 Q14 2 0 12 Q-14 2 -30 14 L-32 62 Z" fill="${c}"/>
+        <path d="M-24 -10 Q0 -18 24 -10" stroke="${a}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>`;
+      case "afro": return `
+        <circle cx="0" cy="-4" r="46" fill="${c}"/>
+        <circle cx="-32" cy="8" r="22" fill="${c}"/>
+        <circle cx="32" cy="8" r="22" fill="${c}"/>
+        <circle cx="-18" cy="-22" r="14" fill="${a}" opacity=".45"/>`;
+      case "ponytail": return `
+        <path d="M28 -6 Q58 -14 60 22 Q60 44 46 56 Q44 26 28 16 Z" fill="${c}"/>
+        <ellipse cx="32" cy="4" rx="7" ry="10" fill="${a}"/>
+        <path d="M-42 20 Q-42 -24 0 -26 Q42 -24 42 20 Q20 4 0 10 Q-20 4 -42 20 Z" fill="${c}"/>`;
+      default: return "";
+    }
+  }
+
+  /* ---------- accessory art, local origin = centre of face ---------- */
+  function accessoryArt(acc) {
+    if (!acc) return "";
+    const c = acc.color || "#1e293b", a = acc.accent || "#4fe3e0";
+    switch (acc.style) {
+      case "headphones": return `
+        <path d="M-42 -4 Q-42 -48 0 -48 Q42 -48 42 -4" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round"/>
+        <rect x="-50" y="-12" width="16" height="32" rx="7" fill="${c}" stroke="${a}" stroke-width="3"/>
+        <rect x="34" y="-12" width="16" height="32" rx="7" fill="${c}" stroke="${a}" stroke-width="3"/>`;
+      case "scarf": return `
+        <rect x="-40" y="28" width="80" height="18" rx="8" fill="${c}"/>
+        <rect x="-24" y="28" width="10" height="18" fill="${a}" opacity=".85"/>
+        <rect x="8" y="28" width="10" height="18" fill="${a}" opacity=".85"/>
+        <rect x="14" y="42" width="16" height="32" rx="6" fill="${c}"/>
+        <rect x="14" y="54" width="16" height="6" fill="${a}" opacity=".85"/>`;
+      case "catears": return `
+        <path d="M-34 -32 L-24 -64 L-6 -38 Z" fill="${c}" stroke="${a}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M34 -32 L24 -64 L6 -38 Z" fill="${c}" stroke="${a}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M-26 -38 L-22 -54 L-12 -40 Z" fill="${a}" opacity=".9"/>
+        <path d="M26 -38 L22 -54 L12 -40 Z" fill="${a}" opacity=".9"/>`;
+      case "chain": return `
+        <path d="M-24 38 Q0 64 24 38" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/>
+        <polygon points="0,48 9,58 0,68 -9,58" fill="${a}" stroke="#fff" stroke-width="1.5"/>`;
+      case "bandana": return `
+        <path d="M-40 -26 Q0 -18 40 -26 L40 -14 Q0 -6 -40 -14 Z" fill="${c}"/>
+        <circle cx="-18" cy="-19" r="2.2" fill="${a}"/><circle cx="0" cy="-15" r="2.2" fill="${a}"/><circle cx="18" cy="-19" r="2.2" fill="${a}"/>
+        <path d="M38 -20 L54 -14 L50 -4 L38 -14 Z" fill="${c}"/>`;
+      case "horns": return `
+        <path d="M-30 -28 Q-54 -44 -48 -72 Q-34 -52 -18 -36 Z" fill="${c}" stroke="${a}" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M30 -28 Q54 -44 48 -72 Q34 -52 18 -36 Z" fill="${c}" stroke="${a}" stroke-width="2.5" stroke-linejoin="round"/>`;
+      default: return "";
+    }
+  }
+
   /* ---------- hat art, local origin = top-centre of head ---------- */
   function hatArt(h) {
     if (!h) return "";
@@ -156,6 +214,15 @@
           <path d="M-8 -36 Q0 -46 8 -36 Z" fill="#4a5568"/></g>`;
         return tank(-46) + tank(46) + `<rect x="-34" y="-12" width="68" height="10" rx="5" fill="#4a5568" opacity=".7"/>`;
       }
+      case "cape": return `
+        <path d="M-34 -34 L34 -34 L58 64 Q0 52 -58 64 Z" fill="${c}" stroke="${a}" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M-16 -34 L-26 52 M16 -34 L26 52" stroke="rgba(0,0,0,.18)" stroke-width="3"/>`;
+      case "sword": return `
+        <g transform="rotate(-38)">
+          <rect x="-7" y="-76" width="14" height="72" rx="3" fill="${c}" stroke="#fff" stroke-width="2"/>
+          <rect x="-20" y="-8" width="40" height="9" rx="4" fill="${a}"/>
+          <rect x="-6" y="0" width="12" height="22" rx="3" fill="#475569"/>
+        </g>`;
       default: return "";
     }
   }
@@ -220,6 +287,8 @@
         <rect x="62" y="50" width="76" height="72" rx="16" fill="url(#skinShade)" opacity=".5"/>
         <rect x="66" y="92" width="14" height="10" rx="4" fill="${L.skin}" opacity=".6"/>
         <g transform="translate(100, 86)">${faceArt(L.face)}</g>
+        <g transform="translate(100, 50)">${hairArt(L.hair)}</g>
+        <g transform="translate(100, 86)">${accessoryArt(L.accessory)}</g>
         <g transform="translate(100, 50)">${hatArt(L.hat)}</g>
       </g>
     </svg>`;
@@ -236,7 +305,11 @@
   function itemThumb(item) {
     const lk = item.look, slot = item.slot;
     let inner = "";
-    if (slot === "hat") {
+    if (slot === "hair") {
+      inner = `<rect x="30" y="32" width="60" height="58" rx="14" fill="#f2c3a2"/><g transform="translate(60, 42) scale(0.95)">${hairArt(lk)}</g>`;
+    } else if (slot === "accessory") {
+      inner = `<rect x="30" y="28" width="60" height="58" rx="14" fill="#f2c3a2"/><g transform="translate(60, 58) scale(0.95)">${accessoryArt(lk)}</g>`;
+    } else if (slot === "hat") {
       inner = `<g transform="translate(60, 68) scale(1.22)">${hatArt(lk)}</g>`;
     } else if (slot === "face") {
       inner = `<rect x="26" y="20" width="68" height="76" rx="16" fill="#f2c3a2"/><rect x="26" y="20" width="68" height="76" rx="16" fill="url(#skinShade)" opacity=".5"/><g transform="translate(60, 56) scale(1.15)">${faceArt(lk)}</g>`;
@@ -257,5 +330,5 @@
     </svg>`;
   }
 
-  window.Avatar = { lookFor, build, render, itemThumb, faceArt, hatArt };
+  window.Avatar = { lookFor, build, render, itemThumb, faceArt, hatArt, hairArt, accessoryArt };
 })();

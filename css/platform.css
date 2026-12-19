@@ -544,6 +544,7 @@
 .studio-field textarea:focus { border-color: rgba(122, 92, 255, 0.7); }
 
 /* ---- Dev Console Drawer ---- */
+.dev-console[hidden] { display: none !important; }
 .dev-console {
   position: fixed;
   right: 18px;

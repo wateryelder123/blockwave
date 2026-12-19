@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=10">
 <link rel="stylesheet" href="css/style.css?v=10">
 <link rel="stylesheet" href="css/auth.css?v=10">
-<link rel="stylesheet" href="css/game.css?v=11">
-<link rel="stylesheet" href="css/platform.css?v=11">
+<link rel="stylesheet" href="css/game.css?v=12">
+<link rel="stylesheet" href="css/platform.css?v=12">
 </head>
 <body>
 <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -163,10 +163,14 @@
       </div>
     </div>
 
-    <!-- Friends / Crew -->
+    <!-- Friends -->
     <div class="rbx-section">
       <div class="rbx-section-head">
-        <h2><span data-icon="users"></span>Friends <span class="rbx-count" id="crewOnlineCount">0 online</span></h2>
+        <h2><span data-icon="users"></span>Friends <span class="rbx-count" id="crewOnlineCount">0 friends</span></h2>
+        <form id="addFriendForm" style="display:flex;gap:6px;align-items:center">
+          <input id="addFriendInput" class="dev-input" type="text" placeholder="Add user by username..." maxlength="16" style="max-width:190px;padding:6px 10px">
+          <button class="btn btn-glass btn-sm" type="submit"><span data-icon="plus"></span>Add</button>
+        </form>
       </div>
       <div class="crew-strip" id="crewStrip"></div>
     </div>
@@ -235,7 +239,7 @@
 
     <div class="section-row">
       <h2 class="row-title">Fresh in the Catalog</h2>
-      <button class="link-btn" data-nav="catalog">View all 24 items <span data-icon="arrowRight"></span></button>
+      <button class="link-btn" data-nav="catalog">View all 38 items <span data-icon="arrowRight"></span></button>
     </div>
     <div class="home-catalog" id="homeCatalog"></div>
   </section>
@@ -574,7 +578,7 @@
     <div class="dev-section" data-devpane="account" hidden>
       <span class="dev-label">Catalog &amp; Inventory</span>
       <div class="dev-row">
-        <button class="dev-btn cyan" id="devUnlockAll">Unlock All 24 Items</button>
+        <button class="dev-btn cyan" id="devUnlockAll">Unlock All 38 Items</button>
         <button class="dev-btn danger" id="devClearItems">Clear Owned</button>
       </div>
       <span class="dev-label" style="margin-top:4px">Daily Streak</span>
@@ -621,19 +625,19 @@
 <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
 
-<script src="js/icons.js?v=11"></script>
-<script src="js/data.js?v=11"></script>
-<script src="js/store.js?v=11"></script>
-<script src="js/vendor/three.min.js?v=11"></script>
-<script src="js/three-kit.js?v=11"></script>
-<script src="js/avatar.js?v=11"></script>
-<script src="js/catalog.js?v=11"></script>
-<script src="js/rewards.js?v=11"></script>
-<script src="js/render.js?v=11"></script>
-<script src="js/game.js?v=11"></script>
-<script src="js/games-hub.js?v=11"></script>
-<script src="js/creator.js?v=11"></script>
-<script src="js/devconsole.js?v=11"></script>
-<script src="js/app.js?v=11"></script>
+<script src="js/icons.js?v=12"></script>
+<script src="js/data.js?v=12"></script>
+<script src="js/store.js?v=12"></script>
+<script src="js/vendor/three.min.js?v=12"></script>
+<script src="js/three-kit.js?v=12"></script>
+<script src="js/avatar.js?v=12"></script>
+<script src="js/catalog.js?v=12"></script>
+<script src="js/rewards.js?v=12"></script>
+<script src="js/render.js?v=12"></script>
+<script src="js/game.js?v=12"></script>
+<script src="js/games-hub.js?v=12"></script>
+<script src="js/creator.js?v=12"></script>
+<script src="js/devconsole.js?v=12"></script>
+<script src="js/app.js?v=12"></script>
 </body>
 </html>
