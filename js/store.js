@@ -1,9 +1,7 @@
-/* Blockwave accounts + per-user progress saved in localStorage. */
+/* Blockwave accounts, real-time cloud datastore (Supabase) + local cache. */
 (function () {
   "use strict";
 
-  const USERS_KEY = "blockwave_users_v1";
-  const SESSION_KEY = "blockwave_session_v1";
   const STATE_PREFIX = "blockwave_state_v1_";
   const USER_GAMES_KEY = "blockwave_user_games_v1";
 
@@ -14,8 +12,9 @@
     } catch (e) { return fallback; }
   }
   function writeJSON(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage full / blocked */ }
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage full */ }
   }
+  function sb() { return (window.BWCloud && window.BWCloud.client) || null; }
 
   function defaultState() {
     return {
@@ -37,7 +36,7 @@
     if (!Array.isArray(out.owned)) out.owned = [];
     if (!out.equipped || typeof out.equipped !== "object") out.equipped = {};
     if (!out.best || typeof out.best !== "object") out.best = {};
-    if (!Array.isArray(out.friends)) out.friends = base.friends;
+    if (!Array.isArray(out.friends)) out.friends = [];
     out.simUpgrades = Object.assign({ value: 0, speed: 0, magnet: 0, luck: 0 }, out.simUpgrades || {});
     out.tycoon = Object.assign({ droppers: {}, totalMinted: 0 }, out.tycoon || {});
     out.tycoon.droppers = Object.assign({ coin: 0, fast: 0, gem: 0, mega: 0 }, out.tycoon.droppers || {});
@@ -48,6 +47,30 @@
     out.gems = Math.max(0, Math.floor(Number(out.gems) || 0));
     out.streak = Math.max(0, Math.floor(Number(out.streak) || 0));
     return out;
+  }
+
+  function rowToState(row, localFallback) {
+    const base = normalize(localFallback);
+    if (!row) return base;
+    return normalize({
+      coins: row.coins,
+      gems: row.gems,
+      owned: row.owned || [],
+      equipped: row.equipped || {},
+      streak: row.streak || 0,
+      lastClaim: row.last_claim || null,
+      best: row.best || {},
+      runs: row.runs || 0,
+      wins: row.wins || 0,
+      coinsEarned: row.coins_earned || 0,
+      createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now(),
+      simUpgrades: row.sim_upgrades || base.simUpgrades,
+      tycoon: row.tycoon || base.tycoon,
+      obbyBest: row.obby_best || base.obbyBest,
+      recentGames: row.recent_games || [],
+      friends: base.friends,
+      devFlags: base.devFlags
+    });
   }
 
   function starterUserGames() {
@@ -87,107 +110,206 @@
     ];
   }
 
+  function gameRowToObj(r) {
+    return {
+      id: r.id,
+      ownerId: r.owner_id,
+      author: r.author,
+      title: r.title,
+      desc: r.description || "",
+      genre: r.genre || "obby",
+      mode: r.mode || "obby",
+      theme: r.theme || "sunset",
+      accent: r.accent || "#7a5cff",
+      gravity: r.gravity || 1,
+      jumpPower: r.jump_power || 1.05,
+      rewardCoins: r.reward_coins || 45,
+      rewardGems: r.reward_gems || 1,
+      plays: r.plays || 0,
+      likes: r.likes || 0,
+      published: r.published !== false,
+      objects: Array.isArray(r.objects) ? r.objects : [],
+      createdAt: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
+      updatedAt: r.updated_at ? new Date(r.updated_at).getTime() : Date.now()
+    };
+  }
+
   const Store = {
-    current: null,       // { username, email, createdAt }
+    current: null,     // { id, username, email, createdAt }
     state: null,
+    isAdmin: false,    // Loaded strictly from Supabase public.profiles.is_admin!
+    _friendRecords: [],
+    _cloudGames: null,
+    _saveTimer: null,
+
     _key() { return STATE_PREFIX + (this.current ? this.current.username.toLowerCase() : "guest"); },
 
-    users() { return readJSON(USERS_KEY, {}); },
-
-    /* ------------------------- password hashing ------------------------- */
-    _salt() {
-      if (window.crypto && crypto.getRandomValues) {
-        const a = new Uint8Array(12); crypto.getRandomValues(a);
-        return Array.from(a, b => b.toString(16).padStart(2, "0")).join("");
+    /* ------------------------- cloud session ----------------------------- */
+    async restoreSessionAsync() {
+      const client = sb();
+      if (!client) return null;
+      const { data, error } = await client.auth.getSession();
+      if (error || !data || !data.session || !data.session.user) {
+        this.current = null; this.state = null; this.isAdmin = false;
+        return null;
       }
-      return Math.random().toString(36).slice(2) + Date.now().toString(36);
-    },
-    async _hash(password, salt) {
-      const text = salt + "::blockwave::" + password;
-      if (window.crypto && crypto.subtle) {
-        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-        return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
-      }
-      // Fallback for non-secure contexts (very old browsers)
-      let h1 = 0x811c9dc5, h2 = 0x1000193;
-      for (let i = 0; i < text.length; i++) {
-        h1 = Math.imul(h1 ^ text.charCodeAt(i), 0x01000193) >>> 0;
-        h2 = Math.imul(h2 + text.charCodeAt(i), 0x85ebca6b) >>> 0;
-      }
-      return "fb" + h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
-    },
-
-    /* ------------------------------ session ----------------------------- */
-    restoreSession() {
-      const sess = readJSON(SESSION_KEY, null);
-      if (!sess || !sess.username) { this.current = null; this.state = null; return null; }
-      const rec = this.users()[sess.username.toLowerCase()];
-      if (!rec) { localStorage.removeItem(SESSION_KEY); return null; }
-      this.current = { username: rec.username, email: rec.email, createdAt: rec.createdAt };
-      this.state = normalize(readJSON(this._key(), null));
+      await this._loadProfile(data.session.user);
+      await Promise.all([this.syncFriends(), this.syncGames()]);
       return this.current;
     },
 
+    restoreSession() { return null; },
+
+    async _loadProfile(user) {
+      const client = sb();
+      const { data: prof } = await client
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!prof) {
+        const fallbackName = (user.user_metadata && user.user_metadata.username) || (user.email || "user").split("@")[0].replace(/[^A-Za-z0-9_]/g, "").slice(0, 16) || "Bloxer";
+        const newRow = { id: user.id, username: fallbackName, email: user.email };
+        const { data: created } = await client.from("profiles").insert(newRow).select().maybeSingle();
+        if (created) {
+          this.current = { id: user.id, username: created.username, email: created.email || user.email, createdAt: new Date(created.created_at).getTime() };
+          this.isAdmin = !!created.is_admin;
+          this.state = rowToState(created, null);
+        } else {
+          this.current = { id: user.id, username: fallbackName, email: user.email, createdAt: Date.now() };
+          this.isAdmin = false;
+          this.state = defaultState();
+        }
+      } else {
+        this.current = { id: user.id, username: prof.username, email: prof.email || user.email, createdAt: new Date(prof.created_at).getTime() };
+        this.isAdmin = !!prof.is_admin;
+        this.state = rowToState(prof, readJSON(STATE_PREFIX + prof.username.toLowerCase(), null));
+      }
+      writeJSON(this._key(), this.state);
+      if (window.DevConsole) window.DevConsole.syncAccess();
+    },
+
     async signup({ username, email, password }) {
+      const client = sb();
+      if (!client) throw new Error("Cloud datastore is not available right now. Please refresh.");
       username = String(username || "").trim();
-      email = String(email || "").trim();
+      email = String(email || "").trim().toLowerCase();
       password = String(password || "");
+
       if (!/^[A-Za-z0-9_]{3,16}$/.test(username))
         throw new Error("Username must be 3–16 characters (letters, numbers, underscores).");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
         throw new Error("Please enter a valid email address.");
       if (password.length < 6)
         throw new Error("Password must be at least 6 characters long.");
-      const users = this.users();
-      const key = username.toLowerCase();
-      if (users[key]) throw new Error("That username is already taken. Try another one.");
-      if (Object.values(users).some(u => u.email.toLowerCase() === email.toLowerCase()))
-        throw new Error("An account with that email already exists. Try logging in.");
-      const salt = this._salt();
-      const hash = await this._hash(password, salt);
-      users[key] = {
-        username, email, salt, hash, createdAt: Date.now(),
-        stats: { logins: 1, lastLogin: Date.now() }
-      };
-      writeJSON(USERS_KEY, users);
-      localStorage.setItem(SESSION_KEY, JSON.stringify({ username: key }));
-      this.current = { username, email, createdAt: users[key].createdAt };
-      this.state = defaultState();
-      this.save();
+
+      // Global case-insensitive username uniqueness check!
+      const { data: existing } = await client
+        .from("profiles")
+        .select("id")
+        .ilike("username", username)
+        .maybeSingle();
+      if (existing) throw new Error("That username is already taken! Usernames cannot be reused.");
+
+      const { data, error } = await client.auth.signUp({
+        email,
+        password,
+        options: { data: { username } }
+      });
+      if (error) throw new Error(error.message || "Could not create account.");
+      if (!data.session) {
+        throw new Error("Account created! Please check your email to confirm (or disable 'Confirm email' in Supabase Auth settings for instant sign-in).");
+      }
+
+      // Create global profile row
+      const { error: pErr } = await client.from("profiles").insert({
+        id: data.user.id,
+        username,
+        email
+      });
+      if (pErr && !String(pErr.message || "").includes("duplicate")) {
+        throw new Error(pErr.message || "Could not create player profile.");
+      }
+
+      await this._loadProfile(data.user);
+      await Promise.all([this.syncFriends(), this.syncGames()]);
       return this.current;
     },
 
     async login(identifier, password) {
+      const client = sb();
+      if (!client) throw new Error("Cloud datastore is not available right now. Please refresh.");
       identifier = String(identifier || "").trim();
       password = String(password || "");
-      const users = this.users();
-      const key = identifier.toLowerCase();
-      let rec = users[key];
-      if (!rec) rec = Object.values(users).find(u => u.email.toLowerCase() === key);
-      if (!rec) throw new Error("No account found with that username or email.");
-      const hash = await this._hash(password, rec.salt);
-      if (hash !== rec.hash) throw new Error("Incorrect password. Please try again.");
-      rec.stats = Object.assign({ logins: 0, lastLogin: 0 }, rec.stats, {
-        logins: ((rec.stats && rec.stats.logins) || 0) + 1, lastLogin: Date.now()
-      });
-      users[rec.username.toLowerCase()] = rec;
-      writeJSON(USERS_KEY, users);
-      localStorage.setItem(SESSION_KEY, JSON.stringify({ username: rec.username.toLowerCase() }));
-      this.current = { username: rec.username, email: rec.email, createdAt: rec.createdAt };
-      this.state = normalize(readJSON(this._key(), null));
-      return rec;
+
+      let email = identifier;
+      if (!identifier.includes("@")) {
+        const { data: prof } = await client
+          .from("profiles")
+          .select("email, username")
+          .ilike("username", identifier)
+          .maybeSingle();
+        if (!prof || !prof.email) throw new Error(`No account found with username "${identifier}".`);
+        email = prof.email;
+      }
+
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw new Error(error.message || "Incorrect email/username or password.");
+      await this._loadProfile(data.user);
+      await Promise.all([this.syncFriends(), this.syncGames()]);
+      return this.current;
     },
 
-    logout() {
-      localStorage.removeItem(SESSION_KEY);
+    async logout() {
+      const client = sb();
+      if (client) {
+        try { await client.auth.signOut(); } catch (e) {}
+      }
       this.current = null;
       this.state = null;
+      this.isAdmin = false;
+      this._friendRecords = [];
+      if (window.DevConsole) window.DevConsole.syncAccess();
     },
 
     save() {
       if (!this.current || !this.state) return;
       writeJSON(this._key(), this.state);
       window.dispatchEvent(new CustomEvent("bw:state", { detail: { source: "save" } }));
+      this._queueCloudSave();
+    },
+
+    _queueCloudSave() {
+      if (!sb() || !this.current || !this.state) return;
+      if (this._saveTimer) clearTimeout(this._saveTimer);
+      this._saveTimer = setTimeout(() => this.flushCloudSave(), 450);
+    },
+
+    async flushCloudSave() {
+      const client = sb();
+      if (!client || !this.current || !this.state) return;
+      const st = this.state;
+      try {
+        await client.from("profiles").update({
+          coins: st.coins,
+          gems: st.gems,
+          owned: st.owned,
+          equipped: st.equipped,
+          streak: st.streak,
+          last_claim: st.lastClaim,
+          best: st.best,
+          runs: st.runs,
+          wins: st.wins,
+          coins_earned: st.coinsEarned || 0,
+          sim_upgrades: st.simUpgrades,
+          tycoon: st.tycoon,
+          obby_best: st.obbyBest,
+          recent_games: st.recentGames
+        }).eq("id", this.current.id);
+      } catch (e) {
+        console.warn("Cloud save error:", e);
+      }
     },
 
     /* --------------------------- state helpers -------------------------- */
@@ -208,42 +330,108 @@
       this.state.recentGames = [gameId].concat(this.state.recentGames.filter(id => id !== gameId)).slice(0, 8);
       this.save();
     },
-    /* ------------------------------ friends ----------------------------- */
-    addFriend(username) {
-      if (!this.current || !this.state) return { ok: false, message: "Log in first." };
+
+    /* ------------------------------ friends (cloud!) ----------------------------- */
+    async syncFriends() {
+      const client = sb();
+      if (!client || !this.current) { this._friendRecords = []; return []; }
+      try {
+        const { data: rows } = await client
+          .from("friends")
+          .select("friend_id")
+          .eq("user_id", this.current.id);
+        const ids = (rows || []).map(r => r.friend_id);
+        if (!ids.length) {
+          this._friendRecords = [];
+          this.state.friends = [];
+          window.dispatchEvent(new CustomEvent("bw:state", { detail: { source: "friends" } }));
+          return [];
+        }
+        const { data: profs } = await client
+          .from("profiles")
+          .select("id, username, equipped")
+          .in("id", ids);
+        this._friendRecords = (profs || []).map(p => ({
+          id: p.id,
+          username: p.username,
+          equipped: p.equipped || {}
+        }));
+        this.state.friends = this._friendRecords.map(f => f.username.toLowerCase());
+        window.dispatchEvent(new CustomEvent("bw:state", { detail: { source: "friends" } }));
+        return this._friendRecords;
+      } catch (e) {
+        console.warn("Friend sync failed:", e);
+        return this._friendRecords;
+      }
+    },
+
+    async addFriend(username) {
+      const client = sb();
+      if (!client || !this.current || !this.state) return { ok: false, message: "Log in first." };
       const target = String(username || "").trim();
       if (!target) return { ok: false, message: "Enter a username." };
-      const key = target.toLowerCase();
-      if (key === this.current.username.toLowerCase())
+      if (target.toLowerCase() === this.current.username.toLowerCase())
         return { ok: false, message: "You cannot add yourself." };
-      const users = this.users();
-      const rec = users[key];
-      if (!rec) return { ok: false, message: `No user named "${target}" found in this browser's datastore.` };
-      if (!Array.isArray(this.state.friends)) this.state.friends = [];
-      if (this.state.friends.includes(key))
-        return { ok: false, message: `${rec.username} is already your friend.` };
-      this.state.friends.push(key);
+
+      const { data: prof, error } = await client
+        .from("profiles")
+        .select("id, username, equipped")
+        .ilike("username", target)
+        .maybeSingle();
+      if (error) return { ok: false, message: error.message };
+      if (!prof) return { ok: false, message: `No player named "${target}" found. Make sure they signed up!` };
+
+      if (this._friendRecords.some(f => f.id === prof.id))
+        return { ok: false, message: `${prof.username} is already your friend.` };
+
+      const { error: insErr } = await client
+        .from("friends")
+        .insert({ user_id: this.current.id, friend_id: prof.id });
+      if (insErr) return { ok: false, message: insErr.message || "Could not add friend." };
+
+      this._friendRecords.push({ id: prof.id, username: prof.username, equipped: prof.equipped || {} });
+      this.state.friends = this._friendRecords.map(f => f.username.toLowerCase());
       this.save();
-      return { ok: true, username: rec.username };
+      return { ok: true, username: prof.username };
     },
-    removeFriend(username) {
-      if (!this.state || !Array.isArray(this.state.friends)) return;
-      const key = String(username || "").toLowerCase();
-      this.state.friends = this.state.friends.filter(f => f !== key);
+
+    async removeFriend(username) {
+      const client = sb();
+      if (!this.current) return;
+      const target = this._friendRecords.find(f => f.username.toLowerCase() === String(username || "").toLowerCase());
+      if (client && target) {
+        await client.from("friends").delete().eq("user_id", this.current.id).eq("friend_id", target.id);
+      }
+      this._friendRecords = this._friendRecords.filter(f => f.username.toLowerCase() !== String(username || "").toLowerCase());
+      if (this.state) this.state.friends = this._friendRecords.map(f => f.username.toLowerCase());
       this.save();
     },
+
     getFriendRecords() {
-      if (!this.state || !Array.isArray(this.state.friends)) return [];
-      const users = this.users();
-      return this.state.friends.map(key => {
-        const rec = users[key];
-        if (!rec) return null;
-        const st = readJSON(STATE_PREFIX + key, null);
-        return { username: rec.username, equipped: (st && st.equipped) || {} };
-      }).filter(Boolean);
+      return this._friendRecords || [];
     },
-    /* ------------------------- user-created games ----------------------- */
+
+    /* ------------------------- user-created games (cloud!) ----------------------- */
+    async syncGames() {
+      const client = sb();
+      if (!client) return this.getUserGames();
+      try {
+        const { data } = await client
+          .from("user_games")
+          .select("*")
+          .order("updated_at", { ascending: false });
+        const cloud = (data || []).map(gameRowToObj);
+        this._cloudGames = cloud.length ? cloud : starterUserGames();
+        writeJSON(USER_GAMES_KEY, this._cloudGames);
+        window.dispatchEvent(new CustomEvent("bw:games", { detail: { source: "cloud" } }));
+        return this._cloudGames;
+      } catch (e) {
+        return this.getUserGames();
+      }
+    },
+
     getUserGames() {
+      if (Array.isArray(this._cloudGames)) return this._cloudGames;
       const saved = readJSON(USER_GAMES_KEY, null);
       if (!Array.isArray(saved)) {
         const seed = starterUserGames();
@@ -252,14 +440,16 @@
       }
       return saved;
     },
+
     getUserGame(id) {
       return this.getUserGames().find(g => g.id === id) || null;
     },
+
     saveUserGame(game) {
-      const list = this.getUserGames();
       const now = Date.now();
       const rec = Object.assign({
         id: "ug_" + now.toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+        ownerId: this.current ? this.current.id : null,
         title: "Untitled Game",
         author: this.current ? this.current.username : "Guest",
         desc: "A custom Blockwave creation.",
@@ -268,8 +458,8 @@
         theme: "sunset",
         accent: "#7a5cff",
         gravity: 1,
-        jumpPower: 1,
-        rewardCoins: 40,
+        jumpPower: 1.05,
+        rewardCoins: 45,
         rewardGems: 1,
         plays: 0,
         likes: 0,
@@ -279,33 +469,84 @@
         updatedAt: now
       }, game || {});
       rec.updatedAt = now;
+
+      const list = this.getUserGames().slice();
       const idx = list.findIndex(g => g.id === rec.id);
       if (idx >= 0) list[idx] = rec;
       else list.unshift(rec);
+      this._cloudGames = list;
       writeJSON(USER_GAMES_KEY, list);
       window.dispatchEvent(new CustomEvent("bw:games", { detail: { id: rec.id } }));
+
+      const client = sb();
+      if (client && this.current) {
+        client.from("user_games").upsert({
+          id: rec.id,
+          owner_id: this.current.id,
+          author: rec.author,
+          title: rec.title,
+          description: rec.desc,
+          genre: rec.genre,
+          mode: rec.mode,
+          theme: rec.theme,
+          accent: rec.accent,
+          gravity: rec.gravity,
+          jump_power: rec.jumpPower,
+          reward_coins: rec.rewardCoins,
+          reward_gems: rec.rewardGems,
+          plays: rec.plays,
+          likes: rec.likes,
+          published: rec.published,
+          objects: rec.objects,
+          updated_at: new Date(now).toISOString()
+        }).then(() => {}).catch(e => console.warn("Game save error:", e));
+      }
       return rec;
     },
+
     deleteUserGame(id) {
       const list = this.getUserGames().filter(g => g.id !== id);
+      this._cloudGames = list;
       writeJSON(USER_GAMES_KEY, list);
       if (this.state && Array.isArray(this.state.recentGames)) {
         this.state.recentGames = this.state.recentGames.filter(gid => gid !== id);
         this.save();
       }
+      const client = sb();
+      if (client && this.current) {
+        client.from("user_games").delete().eq("id", id).eq("owner_id", this.current.id).then(() => {});
+      }
       window.dispatchEvent(new CustomEvent("bw:games", { detail: { deleted: id } }));
     },
+
     bumpUserGamePlays(id) {
       const list = this.getUserGames();
       const g = list.find(x => x.id === id);
-      if (g) { g.plays = (g.plays || 0) + 1; writeJSON(USER_GAMES_KEY, list); }
+      if (g) {
+        g.plays = (g.plays || 0) + 1;
+        this._cloudGames = list;
+        writeJSON(USER_GAMES_KEY, list);
+        const client = sb();
+        if (client) client.from("user_games").update({ plays: g.plays }).eq("id", id).then(() => {});
+      }
     },
+
     likeUserGame(id) {
       const list = this.getUserGames();
       const g = list.find(x => x.id === id);
-      if (g) { g.likes = (g.likes || 0) + 1; writeJSON(USER_GAMES_KEY, list); window.dispatchEvent(new CustomEvent("bw:games", { detail: { liked: id } })); return g.likes; }
+      if (g) {
+        g.likes = (g.likes || 0) + 1;
+        this._cloudGames = list;
+        writeJSON(USER_GAMES_KEY, list);
+        const client = sb();
+        if (client) client.from("user_games").update({ likes: g.likes }).eq("id", id).then(() => {});
+        window.dispatchEvent(new CustomEvent("bw:games", { detail: { liked: id } }));
+        return g.likes;
+      }
       return 0;
     },
+
+    /* --------------------------- catalog helpers -------------------------- */
     owns(id) { return !!this.state && this.state.owned.includes(id); },
     equip(itemId) {
       const item = window.BWData.CATALOG.find(i => i.id === itemId);

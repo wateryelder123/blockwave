@@ -3,7 +3,6 @@
   "use strict";
 
   const D = window.BWData;
-  const OWNER_KEY = "blockwave_dev_enabled";
 
   const DevConsole = {
     el: null,
@@ -12,7 +11,8 @@
     openState: false,
 
     isAuthorized() {
-      try { return localStorage.getItem(OWNER_KEY) === "1"; } catch (e) { return false; }
+      // Locked strictly to Supabase database column public.profiles.is_admin!
+      return !!(window.Store && window.Store.current && window.Store.isAdmin === true);
     },
 
     syncAccess() {

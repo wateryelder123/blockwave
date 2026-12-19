@@ -165,9 +165,10 @@
             if (rec && window.Avatar) Avatar.render(slot, Avatar.lookFor(rec.equipped || {}));
           });
           crewEl.querySelectorAll("[data-rmfriend]").forEach(btn => {
-            btn.addEventListener("click", () => {
-              Store.removeFriend(btn.dataset.rmfriend);
-              this.toast(`Removed ${btn.dataset.rmfriend} from friends.`, "info");
+            btn.addEventListener("click", async () => {
+              const name = btn.dataset.rmfriend;
+              await Store.removeFriend(name);
+              this.toast(`Removed ${name} from friends.`, "info");
             });
           });
         }
@@ -528,15 +529,21 @@
       }
       const addFriendForm = document.getElementById("addFriendForm");
       if (addFriendForm) {
-        addFriendForm.addEventListener("submit", (e) => {
+        addFriendForm.addEventListener("submit", async (e) => {
           e.preventDefault();
           const inp = document.getElementById("addFriendInput");
-          const res = Store.addFriend(inp.value);
-          if (res.ok) {
-            inp.value = "";
-            this.toast(`Added ${res.username} as a friend!`, "success", "users");
-          } else {
-            this.toast(res.message, "error", "info");
+          const btn = addFriendForm.querySelector("button[type=submit]");
+          if (btn) btn.disabled = true;
+          try {
+            const res = await Store.addFriend(inp.value);
+            if (res.ok) {
+              inp.value = "";
+              this.toast(`Added ${res.username} as a friend!`, "success", "users");
+            } else {
+              this.toast(res.message, "error", "info");
+            }
+          } finally {
+            if (btn) btn.disabled = false;
           }
         });
       }
@@ -556,15 +563,22 @@
       // default look on the auth screen before anybody logs in
       Avatar.render(document.getElementById("authAvatar"), Avatar.lookFor({}));
 
-      const restored = Store.restoreSession();
-      if (restored) {
-        document.getElementById("authScreen").classList.add("hidden");
-        document.getElementById("appShell").classList.remove("hidden");
-        this.refreshAll();
-        window.Rewards.startTicker();
-        this.toast(`Welcome back, ${restored.username}!`, "info", "sparkles");
+      const finishBoot = (restored) => {
+        if (restored) {
+          document.getElementById("authScreen").classList.add("hidden");
+          document.getElementById("appShell").classList.remove("hidden");
+          this.refreshAll();
+          window.Rewards.startTicker();
+          this.toast(`Welcome back, ${restored.username}!`, "info", "sparkles");
+        } else {
+          this.showAuth();
+        }
+      };
+
+      if (Store.restoreSessionAsync) {
+        Store.restoreSessionAsync().then(finishBoot).catch(() => this.showAuth());
       } else {
-        this.showAuth();
+        finishBoot(Store.restoreSession());
       }
     }
   };
