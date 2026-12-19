@@ -1,0 +1,560 @@
+/* Blockwave app controller: auth flow, navigation, profile menu, toasts. */
+(function () {
+  "use strict";
+
+  const D = window.BWData;
+
+  const App = {
+    view: "home",
+    genreFilter: "all",
+    searchQuery: "",
+    _lastWallet: { coins: null, gems: null },
+    _welcomeShown: false,
+
+    /* ------------------------------- toasts ----------------------------- */
+    toast(message, type, icon) {
+      const stack = document.getElementById("toastStack");
+      const el = document.createElement("div");
+      el.className = `toast ${type || "info"}`;
+      el.innerHTML = `<span class="t-ico">${Icons.svg(icon || (type === "success" ? "check" : type === "error" ? "info" : "sparkles"))}</span><span>${message}</span>`;
+      stack.appendChild(el);
+      while (stack.children.length > 4) stack.firstElementChild.remove();
+      setTimeout(() => {
+        el.classList.add("out");
+        setTimeout(() => el.remove(), 320);
+      }, 3300);
+    },
+
+    burstConfetti(count) {
+      const layer = document.getElementById("confettiLayer");
+      const colors = ["#7a5cff", "#4f8cff", "#4fe3e0", "#ffd34d", "#ff7ae6", "#5ce0a5", "#ff8a5c"];
+      for (let i = 0; i < (count || 24); i++) {
+        const p = document.createElement("i");
+        p.className = "confetti";
+        p.style.left = Math.random() * 100 + "vw";
+        p.style.background = colors[i % colors.length];
+        p.style.setProperty("--drift", (Math.random() * 160 - 80) + "px");
+        p.style.setProperty("--rot", (Math.random() * 900 - 450) + "deg");
+        p.style.animationDuration = (1.5 + Math.random() * 1.1) + "s";
+        p.style.animationDelay = (Math.random() * 0.25) + "s";
+        p.style.width = (6 + Math.random() * 6) + "px";
+        p.style.height = (9 + Math.random() * 9) + "px";
+        layer.appendChild(p);
+        setTimeout(() => p.remove(), 2900);
+      }
+    },
+
+    /* ------------------------------- wallet ----------------------------- */
+    bumpWallet() {
+      document.querySelectorAll(".currency").forEach(el => {
+        el.classList.remove("bump");
+        void el.offsetWidth;
+        el.classList.add("bump");
+      });
+    },
+
+    refreshWallet() {
+      if (!Store.state) return;
+      const { coins, gems } = Store.state;
+      const map = { coinCount: coins, catCoins: coins, gameCoins: coins, phCoins: coins, gemCount: gems, catGems: gems, gameGems: gems, phGems: gems };
+      for (const id in map) {
+        const el = document.getElementById(id);
+        if (el && el.textContent !== String(map[id])) {
+          el.textContent = map[id];
+          el.classList.remove("bump");
+          void el.offsetWidth;
+          el.classList.add("bump");
+        }
+      }
+    },
+
+    /* ------------------------------- chrome ----------------------------- */
+    refreshChrome() {
+      if (!Store.current || !Store.state) return;
+      const st = Store.state, u = Store.current;
+      document.getElementById("profileName").textContent = u.username;
+      document.getElementById("menuName").textContent = u.username;
+      document.getElementById("menuEmail").textContent = u.email;
+      document.getElementById("heroName").textContent = u.username;
+      document.getElementById("menuSince").textContent = "Member since " + new Date(u.createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+      document.getElementById("menuRuns").textContent = st.runs || 0;
+      document.getElementById("menuWins").textContent = st.wins || 0;
+      document.getElementById("profileStreak").innerHTML = `${Icons.svg("flame")} ${st.streak || 0} day streak`;
+      this.refreshWallet();
+    },
+
+    refreshAll() {
+      if (!Store.current || !Store.state) return;
+      this.refreshChrome();
+      if (this.view !== "play") {
+        this.renderHomePlatform();
+        window.Catalog.render();
+      }
+      window.Rewards.render();
+      window.Game.onStateChange();
+      if (window.GamesHub && this.view === "play") window.GamesHub.refreshWallet();
+    },
+
+    /* ------------------------- Roblox-style Home ------------------------- */
+    _gameThumbSvg(g) {
+      const accent = g.accent || "#7a5cff";
+      const id = g.id || "g";
+      const art = {
+        flood: `<defs><linearGradient id="gt_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1747"/><stop offset=".6" stop-color="#2c4e9a"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs><rect width="320" height="180" fill="url(#gt_${id})"/><rect x="42" y="108" width="90" height="16" rx="4" fill="#e0a45f"/><rect x="165" y="76" width="96" height="16" rx="4" fill="#e0a45f"/><rect x="195" y="42" width="22" height="34" rx="4" fill="#3b82f6"/><rect x="197" y="24" width="18" height="18" rx="4" fill="#f2c3a2"/><path d="M0 138 Q40 122 80 138 T160 138 T240 138 T320 138 V180 H0 Z" fill="#38bdf8" opacity=".85"/><circle cx="88" cy="88" r="9" fill="#ffd34d"/>`,
+        simulator: `<defs><linearGradient id="gt_${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#062c2b"/><stop offset="1" stop-color="#0f766e"/></linearGradient></defs><rect width="320" height="180" fill="url(#gt_${id})"/><circle cx="160" cy="92" r="56" fill="none" stroke="#4fe3e0" stroke-width="3" opacity=".45"/><circle cx="105" cy="70" r="11" fill="#ffd34d"/><circle cx="220" cy="115" r="10" fill="#ffd34d"/><polygon points="160,52 178,76 160,100 142,76" fill="#4fe3e0"/><polygon points="225,46 238,62 225,78 212,62" fill="#7de8ff"/><polygon points="90,122 102,136 90,150 78,136" fill="#7de8ff"/>`,
+        obby: `<defs><linearGradient id="gt_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e40af"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs><rect width="320" height="180" fill="url(#gt_${id})"/><rect x="30" y="132" width="66" height="14" rx="4" fill="#fb923c"/><rect x="108" y="102" width="64" height="14" rx="4" fill="#34d399"/><rect x="184" y="72" width="64" height="14" rx="4" fill="#a78bfa"/><rect x="234" y="38" width="52" height="14" rx="4" fill="#facc15"/><rect x="252" y="16" width="16" height="22" rx="3" fill="#ffd34d"/><circle cx="72" cy="52" r="18" fill="#ffffff" opacity=".2"/>`,
+        tycoon: `<defs><linearGradient id="gt_${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c1654"/><stop offset="1" stop-color="#92400e"/></linearGradient></defs><rect width="320" height="180" fill="url(#gt_${id})"/><rect x="36" y="110" width="210" height="22" rx="4" fill="#334155"/><rect x="52" y="64" width="46" height="32" rx="5" fill="#f0b429"/><rect x="116" y="64" width="46" height="32" rx="5" fill="#2e9be6"/><rect x="228" y="78" width="64" height="62" rx="8" fill="#10b981"/><circle cx="145" cy="106" r="8" fill="#ffd34d"/><circle cx="185" cy="106" r="8" fill="#ffd34d"/><circle cx="208" cy="106" r="7" fill="#4fe3e0"/>`
+      };
+      const inner = art[id] || `<defs><linearGradient id="gt_${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14183a"/><stop offset="1" stop-color="${accent}"/></linearGradient></defs><rect width="320" height="180" fill="url(#gt_${id})"/><rect x="44" y="116" width="84" height="16" rx="4" fill="#5b9bff"/><rect x="148" y="88" width="76" height="16" rx="4" fill="#34d399"/><rect x="218" y="54" width="64" height="16" rx="4" fill="#ffd34d"/><circle cx="186" cy="64" r="9" fill="#ffd34d"/><polygon points="86,92 96,104 86,116 76,104" fill="#4fe3e0"/>`;
+      return `<svg class="gc-thumb-svg" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${inner}</svg>`;
+    },
+
+    _gameCardHtml(g, isCustom) {
+      const badgeCls = isCustom ? "community" : (g.badgeClass || "");
+      const badgeTxt = isCustom ? "COMMUNITY" : (g.badge || "PLAY");
+      const rating = isCustom ? (g.plays ? Math.min(99, Math.round((g.likes || 0) / Math.max(1, g.plays) * 100)) : 95) : (g.rating || 92);
+      const players = isCustom ? `${g.plays || 0} plays` : `${g.players || "1K"}`;
+      const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      return `<div class="game-card" data-launch="${isCustom ? "custom" : g.id}" ${isCustom ? `data-ugid="${esc(g.id)}"` : ""} role="button" tabindex="0">
+        <div class="gc-thumb">
+          ${this._gameThumbSvg(g)}
+          <span class="gc-badge ${badgeCls}">${esc(badgeTxt)}</span>
+          <div class="gc-play-overlay"><span class="gc-play-pill">${Icons.svg("play")} Play</span></div>
+        </div>
+        <div class="gc-body">
+          <div class="gc-title">${esc(g.title)}</div>
+          <div class="gc-sub">${esc(isCustom ? `By ${g.author || "Player"} · ${g.desc || ""}` : (g.tagline || g.desc || ""))}</div>
+          <div class="gc-meta">
+            <span class="gc-stats">
+              <span class="gc-stat rating">${Icons.svg("thumbsUp")}${rating}%</span>
+              <span class="gc-stat">${Icons.svg(isCustom ? "play" : "users")}${esc(players)}</span>
+            </span>
+            <span class="gc-genre">${esc(g.genre || (g.mode === "collector" ? "Rush" : "Obby"))}</span>
+          </div>
+          ${isCustom ? `<div class="gc-actions-row">
+            <button class="gc-mini-btn" data-uglike="${esc(g.id)}">${Icons.svg("heart")} ${g.likes || 0}</button>
+            <button class="gc-mini-btn" data-ugedit="${esc(g.id)}">${Icons.svg("edit")} Edit</button>
+          </div>` : ""}
+        </div>
+      </div>`;
+    },
+
+    renderHomePlatform() {
+      if (!Store.state) return;
+      // Welcome avatar
+      const wav = document.getElementById("homeWelcomeAvatar");
+      if (wav && window.Avatar) Avatar.render(wav, Avatar.lookFor(Store.state.equipped));
+
+      // Crew / Friends strip
+      const crewEl = document.getElementById("crewStrip");
+      const crewCnt = document.getElementById("crewOnlineCount");
+      if (crewEl && D.CREW) {
+        const online = D.CREW.filter(c => c.online).length;
+        if (crewCnt) crewCnt.textContent = `${online} online`;
+        crewEl.innerHTML = D.CREW.map(c => {
+          const inGame = c.status && c.status.game;
+          const dotCls = inGame ? "ingame" : (c.online ? "online" : "");
+          return `<button class="crew-card" data-join="${inGame || ""}" title="${c.name} — ${c.status ? c.status.text : ""}">
+            <span class="crew-av-wrap"><span data-crew-av="${c.id}"></span><i class="crew-dot ${dotCls}"></i></span>
+            <span class="crew-name">${c.name}</span>
+            <span class="crew-status${inGame ? " ingame" : ""}">${c.status ? c.status.text : "Offline"}</span>
+          </button>`;
+        }).join("");
+        crewEl.querySelectorAll("[data-crew-av]").forEach(slot => {
+          const rec = D.CREW.find(x => x.id === slot.dataset.crewAv);
+          if (rec && window.Avatar) Avatar.render(slot, Avatar.lookFor(rec.eq || {}));
+        });
+        crewEl.querySelectorAll("[data-join]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const g = btn.dataset.join;
+            if (g) window.GamesHub.open(g);
+            else this.toast(`${btn.querySelector(".crew-name").textContent} is currently hanging out in Blockwave.`, "info", "users");
+          });
+        });
+      }
+
+      // Continue row
+      const contSec = document.getElementById("continueSection");
+      const contGrid = document.getElementById("continueGrid");
+      const recent = (Store.state.recentGames || []).slice(0, 4);
+      const userGames = Store.getUserGames();
+      if (contSec && contGrid) {
+        const cards = recent.map(id => {
+          const off = (D.GAMES || []).find(g => g.id === id);
+          if (off) return this._gameCardHtml(off, false);
+          const ug = userGames.find(g => g.id === id);
+          if (ug) return this._gameCardHtml(ug, true);
+          return "";
+        }).filter(Boolean);
+        contSec.hidden = cards.length === 0;
+        contGrid.innerHTML = cards.join("");
+        this._bindGameCards(contGrid);
+      }
+
+      // Discover grid
+      const disc = document.getElementById("discoverGrid");
+      if (disc) {
+        const q = this.searchQuery.toLowerCase();
+        const gf = this.genreFilter;
+        const official = (D.GAMES || []).map(g => ({ g, isCustom: false }));
+        const community = userGames.map(g => ({ g, isCustom: true }));
+        const all = (gf === "community" ? community : official.concat(community)).filter(({ g, isCustom }) => {
+          const matchGenre = gf === "all" || (gf === "community" && isCustom) || (g.genreKey === gf) || (g.genre || "").toLowerCase() === gf;
+          const matchQ = !q || (g.title || "").toLowerCase().includes(q) || (g.desc || "").toLowerCase().includes(q) || (g.author || "").toLowerCase().includes(q);
+          return matchGenre && matchQ;
+        });
+        disc.innerHTML = all.length
+          ? all.map(({ g, isCustom }) => this._gameCardHtml(g, isCustom)).join("")
+          : `<div class="empty-state" style="grid-column:1/-1">No games match "${q || gf}". Try another filter or create one!</div>`;
+        this._bindGameCards(disc);
+      }
+
+      // Community Creations grid
+      const comm = document.getElementById("communityGrid");
+      const commCnt = document.getElementById("communityCount");
+      if (comm) {
+        if (commCnt) commCnt.textContent = `${userGames.length} game${userGames.length === 1 ? "" : "s"}`;
+        comm.innerHTML = userGames.map(g => this._gameCardHtml(g, true)).join("");
+        this._bindGameCards(comm);
+      }
+    },
+
+    _bindGameCards(root) {
+      root.querySelectorAll("[data-uglike]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          Store.likeUserGame(btn.dataset.uglike);
+          this.renderHomePlatform();
+        });
+      });
+      root.querySelectorAll("[data-ugedit]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          window.Creator.loadGame(btn.dataset.ugedit);
+          this.go("create");
+        });
+      });
+      root.querySelectorAll(".game-card").forEach(card => {
+        const launch = () => {
+          const mode = card.dataset.launch;
+          const ugid = card.dataset.ugid;
+          window.GamesHub.open(mode, ugid);
+        };
+        card.addEventListener("click", launch);
+        card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); launch(); } });
+      });
+    },
+
+    /* ------------------------------ home maps --------------------------- */
+    renderHomeMaps() {
+      const el = document.getElementById("homeMaps");
+      if (!el) return;
+      el.innerHTML = D.MAPS.map(m => {
+        const grad = `linear-gradient(180deg, ${m.sky[0]} 0%, ${m.sky[1]} 38%, ${m.sky[2]} 72%, ${m.sky[3]} 100%)`;
+        return `<button class="strip-map" data-map="${m.id}" title="Play ${m.name} — ${m.tagline}">
+          <span class="sm-sky" style="background:${grad}"></span>
+          <span class="sm-wave" style="background:${m.waterTop}"></span>
+          <span class="sm-ico">${Icons.svg(m.icon)}</span>
+          <span class="sm-body"><b>${m.name}</b><small>${m.difficulty} · ${m.tagline}</small></span>
+        </button>`;
+      }).join("");
+      el.querySelectorAll("[data-map]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          this.go("game");
+          window.Game.selectMap(btn.dataset.map);
+        });
+      });
+    },
+
+    /* ------------------------------ navigation -------------------------- */
+    go(view) {
+      if (!Store.current) return;
+      const views = ["home", "catalog", "rewards", "game", "play", "create"];
+      if (!views.includes(view)) view = "home";
+      if (this.view === "game" && view !== "game") window.Game.onLeave();
+      if (this.view === "play" && view !== "play" && window.GamesHub) window.GamesHub.leave();
+      this.view = view;
+      document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + view));
+      document.querySelectorAll(".navlink").forEach(n => n.classList.toggle("active", n.dataset.nav === view));
+      this.closeProfile();
+      if (view === "game") window.Game.onEnter();
+      if (view === "create" && window.Creator) window.Creator.open();
+      if (view === "home") this.renderHomePlatform();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+
+    closeProfile() {
+      const menu = document.getElementById("profileMenu");
+      const chip = document.getElementById("profileChip");
+      if (!menu || menu.hidden) return;
+      menu.hidden = true;
+      chip.setAttribute("aria-expanded", "false");
+    },
+
+    /* -------------------------------- auth ------------------------------ */
+    _resetPwToggles() {
+      document.querySelectorAll(".pw-toggle").forEach(btn => {
+        const input = document.getElementById(btn.dataset.pw);
+        if (input) input.type = "password";
+        btn.innerHTML = Icons.svg("eye");
+        btn.setAttribute("aria-label", "Show password");
+      });
+    },
+
+    setAuthTab(tab) {
+      const isLogin = tab !== "signup";
+      document.querySelectorAll(".auth-tab").forEach(t => t.classList.toggle("active", (t.dataset.authtab === "signup") === !isLogin));
+      document.querySelector(".auth-tabs").dataset.active = isLogin ? "login" : "signup";
+      document.getElementById("loginForm").hidden = !isLogin;
+      document.getElementById("signupForm").hidden = isLogin;
+      document.getElementById("loginError").textContent = "";
+      document.getElementById("signupError").textContent = "";
+      document.querySelectorAll(".input-wrap.invalid").forEach(w => w.classList.remove("invalid"));
+      this._resetPwToggles();
+      const focusEl = isLogin ? document.getElementById("loginId") : document.getElementById("signupUser");
+      setTimeout(() => { try { focusEl.focus({ preventScroll: true }); } catch (e) {} }, 60);
+    },
+
+    _setLoading(btn, loading) {
+      const spin = btn.querySelector(".spin-ring");
+      if (spin) spin.hidden = !loading;
+      btn.disabled = loading;
+      btn.style.opacity = loading ? "0.82" : "";
+    },
+
+    _showFormError(id, msg, inputs) {
+      const err = document.getElementById(id);
+      err.innerHTML = msg ? `<span>${msg}</span>` : "";
+      err.classList.remove("show");
+      void err.offsetWidth;
+      if (msg) err.classList.add("show");
+      (inputs || []).forEach(inp => {
+        const wrap = inp.closest(".input-wrap");
+        if (!wrap) return;
+        wrap.classList.remove("invalid");
+        if (msg) { void wrap.offsetWidth; wrap.classList.add("invalid"); }
+      });
+    },
+
+    async _handleLogin(e) {
+      e.preventDefault();
+      const idEl = document.getElementById("loginId"), pwEl = document.getElementById("loginPass");
+      const btn = document.getElementById("loginSubmit");
+      const id = idEl.value.trim(), pw = pwEl.value;
+      if (!id || !pw) {
+        this._showFormError("loginError", "Enter your username/email and password.", [!id && idEl, !pw && pwEl].filter(Boolean));
+        return;
+      }
+      this._showFormError("loginError", "", []);
+      this._setLoading(btn, true);
+      try {
+        const rec = await Store.login(id, pw);
+        this._setLoading(btn, false);
+        pwEl.value = "";
+        this._enterApp(`Welcome back, ${rec.username}!`);
+      } catch (err) {
+        this._setLoading(btn, false);
+        this._showFormError("loginError", err.message || "Could not log in.", [pwEl]);
+        pwEl.select();
+      }
+    },
+
+    async _handleSignup(e) {
+      e.preventDefault();
+      const userEl = document.getElementById("signupUser"), emailEl = document.getElementById("signupEmail");
+      const pwEl = document.getElementById("signupPass"), cfEl = document.getElementById("signupConfirm");
+      const btn = document.getElementById("signupSubmit");
+      const username = userEl.value.trim(), email = emailEl.value.trim(), pw = pwEl.value, cf = cfEl.value;
+      const bad = [];
+      if (!/^[A-Za-z0-9_]{3,16}$/.test(username)) bad.push(userEl);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) bad.push(emailEl);
+      if (pw.length < 6) bad.push(pwEl);
+      if (cf !== pw || !cf) bad.push(cfEl);
+      if (bad.length) {
+        const msg = bad.includes(userEl) ? "Username needs 3–16 letters, numbers or underscores."
+          : bad.includes(emailEl) ? "Enter a valid email address."
+          : bad.includes(pwEl) ? "Password must be at least 6 characters."
+          : "Passwords do not match — try again.";
+        this._showFormError("signupError", msg, bad);
+        return;
+      }
+      this._showFormError("signupError", "", []);
+      this._setLoading(btn, true);
+      try {
+        const rec = await Store.signup({ username, email, password: pw });
+        this._setLoading(btn, false);
+        document.getElementById("signupForm").reset();
+        this._updatePwMeter("");
+        this.burstConfetti(46);
+        this._enterApp(`Welcome to Blockwave, ${rec.username}! 500 coins + 10 gems added to your account.`);
+      } catch (err) {
+        this._setLoading(btn, false);
+        this._showFormError("signupError", err.message || "Could not create account.", []);
+      }
+    },
+
+    _updatePwMeter(pw) {
+      const meter = document.querySelector(".pw-meter");
+      const label = document.getElementById("pwLabel");
+      let score = 0;
+      if (pw.length >= 6) score++;
+      if (pw.length >= 10) score++;
+      if (/[A-Z]/.test(pw) && /[a-z]/.test(pw) || /\d/.test(pw) && pw.length >= 8) score++;
+      if (/[^A-Za-z0-9]/.test(pw) && pw.length >= 8) score++;
+      if (!pw) score = 0;
+      meter.dataset.score = String(score);
+      label.textContent = !pw ? "Password strength" : ["Too short", "Weak", "Fair", "Good", "Strong"][score];
+    },
+
+    _enterApp(greeting) {
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      this.view = "home";
+      if (greeting) setTimeout(() => { if (Store.current) this.toast(greeting, "success", "sparkles"); }, 380);
+      this.refreshAll();
+      this.go("home");
+      window.Rewards.startTicker();
+      if (!this._welcomeShown && Store.state && window.Rewards.status().canClaim) {
+        this._welcomeShown = true;
+        setTimeout(() => {
+          if (Store.current && window.Rewards.status().canClaim) this.toast("Daily reward is ready — open the Daily Rewards tab!", "gold", "gift");
+        }, 1900);
+      }
+    },
+
+    showAuth() {
+      document.getElementById("appShell").classList.add("hidden");
+      document.getElementById("authScreen").classList.remove("hidden");
+      this.closeProfile();
+      document.querySelectorAll(".input-wrap.invalid").forEach(w => w.classList.remove("invalid"));
+      const loginErr = document.getElementById("loginError"), signupErr = document.getElementById("signupError");
+      if (loginErr) loginErr.textContent = "";
+      if (signupErr) signupErr.textContent = "";
+      const look = Avatar.lookFor({});
+      Avatar.render(document.getElementById("authAvatar"), look);
+      this.setAuthTab("login");
+    },
+
+    logout() {
+      Store.logout();
+      window.Game.onLeave(true);
+      this._welcomeShown = false;
+      this.view = "home";
+      document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-home"));
+      document.getElementById("loginPass").value = "";
+      this.showAuth();
+      this.toast("Logged out — progress saved to your account.", "info", "logout");
+    },
+
+    /* -------------------------------- boot ------------------------------ */
+    bind() {
+      // nav & profile buttons
+      document.addEventListener("click", (e) => {
+        const nav = e.target.closest("[data-nav]");
+        if (nav) { this.go(nav.dataset.nav); return; }
+        const pm = e.target.closest("#pmCustomize");
+        if (pm) { this.closeProfile(); return; }
+      });
+      const chip = document.getElementById("profileChip");
+      const menu = document.getElementById("profileMenu");
+      chip.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const open = menu.hidden;
+        menu.hidden = !open;
+        chip.setAttribute("aria-expanded", String(open));
+      });
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".profile-wrap")) this.closeProfile();
+      });
+      document.getElementById("logoutBtn").addEventListener("click", () => this.logout());
+
+      // auth tabs / toggles
+      document.querySelectorAll("[data-authtab]").forEach(btn => {
+        btn.addEventListener("click", () => this.setAuthTab(btn.dataset.authtab));
+      });
+      document.querySelectorAll(".pw-toggle").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const input = document.getElementById(btn.dataset.pw);
+          const show = input.type === "password";
+          input.type = show ? "text" : "password";
+          btn.innerHTML = Icons.svg(show ? "eyeOff" : "eye");
+          btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        });
+      });
+      const signupPass = document.getElementById("signupPass");
+      signupPass.addEventListener("input", () => this._updatePwMeter(signupPass.value));
+      document.getElementById("loginForm").addEventListener("submit", (e) => this._handleLogin(e));
+      document.getElementById("signupForm").addEventListener("submit", (e) => this._handleSignup(e));
+
+      // clear invalid state on typing
+      document.querySelectorAll(".field input").forEach(inp => {
+        inp.addEventListener("input", () => {
+          const wrap = inp.closest(".input-wrap");
+          if (wrap) wrap.classList.remove("invalid");
+        });
+      });
+
+      // keyboard
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") this.closeProfile();
+      });
+
+      // reactive state saves
+      window.addEventListener("bw:state", () => {
+        if (Store.current && this.view) this.refreshAll();
+      });
+      window.addEventListener("bw:games", () => {
+        if (Store.current) this.renderHomePlatform();
+      });
+
+      // search & genre pills
+      const search = document.getElementById("hubSearch");
+      if (search) {
+        search.addEventListener("input", () => {
+          this.searchQuery = search.value;
+          if (this.view !== "home") this.go("home");
+          this.renderHomePlatform();
+        });
+      }
+      const pills = document.getElementById("genrePills");
+      if (pills) {
+        pills.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-genre]");
+          if (!btn) return;
+          this.genreFilter = btn.dataset.genre;
+          pills.querySelectorAll(".genre-pill").forEach(p => p.classList.toggle("active", p === btn));
+          this.renderHomePlatform();
+        });
+      }
+    },
+
+    boot() {
+      Icons.hydrate();
+      window.Catalog.init();
+      window.Rewards.init();
+      window.Game.init();
+      if (window.GamesHub) window.GamesHub.init();
+      if (window.Creator) window.Creator.init();
+      if (window.DevConsole) window.DevConsole.init();
+      this.renderHomeMaps();
+      this.bind();
+
+      // default look on the auth screen before anybody logs in
+      Avatar.render(document.getElementById("authAvatar"), Avatar.lookFor({}));
+
+      const restored = Store.restoreSession();
+      if (restored) {
+        document.getElementById("authScreen").classList.add("hidden");
+        document.getElementById("appShell").classList.remove("hidden");
+        this.refreshAll();
+        window.Rewards.startTicker();
+        this.toast(`Welcome back, ${restored.username}!`, "info", "sparkles");
+      } else {
+        this.showAuth();
+      }
+    }
+  };
+
+  window.App = App;
+  App.boot();
+})();

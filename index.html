@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blockwave — Play. Create. Survive.</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=10">
+<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/auth.css?v=10">
+<link rel="stylesheet" href="css/game.css?v=11">
+<link rel="stylesheet" href="css/platform.css?v=11">
+</head>
+<body>
+<div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<!-- ============================== AUTH ============================== -->
+<section class="auth-screen" id="authScreen">
+  <div class="auth-shell">
+    <div class="auth-brand">
+      <div class="auth-logo">
+        <span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="logo-text">BLOCK<em>WAVE</em></span>
+      </div>
+      <div class="eyebrow"><span class="pulse-dot"></span> SEASON 1 · FLOOD SEASON</div>
+      <h1>Your blocky world.<br><span class="grad">Your rules.</span></h1>
+      <p class="auth-tagline">Create an account to customize your character, grow a daily login streak, earn coins &amp; gems, and climb above the rising water.</p>
+      <ul class="auth-perks">
+        <li><span class="perk-ico" data-icon="check"></span><div><b>Customize your character</b><small>24 catalog items — hats, faces, shirts, wings and trails that show up in-game.</small></div></li>
+        <li><span class="perk-ico" data-icon="flame"></span><div><b>Daily login rewards</b><small>7-day streak track with coins, gems and a legendary day-7 chest.</small></div></li>
+        <li><span class="perk-ico" data-icon="gamepad"></span><div><b>Survive the Flood</b><small>Five maps, rising water, double jumps, drifting platforms, slippery ice and geyser boosts.</small></div></li>
+      </ul>
+      <div class="auth-stage" aria-hidden="true">
+        <div class="auth-ring r1"></div><div class="auth-ring r2"></div>
+        <div class="auth-cube c1"></div><div class="auth-cube c2"></div><div class="auth-cube c3"></div>
+        <div class="auth-avatar avatar" id="authAvatar"></div>
+      </div>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" data-authtab="login" role="tab">Log In</button>
+        <button class="auth-tab" data-authtab="signup" role="tab">Sign Up</button>
+        <span class="auth-tab-ink" id="authTabInk"></span>
+      </div>
+
+      <form class="auth-form" id="loginForm" novalidate autocomplete="on">
+        <h2>Welcome back, bloxer!</h2>
+        <p class="muted">Log in to pick up your streak, inventory and best flood times.</p>
+        <label class="field">
+          <span class="field-label">Username or email</span>
+          <span class="input-wrap"><span class="input-ico" data-icon="user"></span>
+            <input id="loginId" name="username" type="text" placeholder="e.g. Bloxer_01" autocomplete="username" maxlength="60"></span>
+        </label>
+        <label class="field">
+          <span class="field-label">Password</span>
+          <span class="input-wrap"><span class="input-ico" data-icon="lock"></span>
+            <input id="loginPass" name="password" type="password" placeholder="Your password" autocomplete="current-password" maxlength="72">
+            <button type="button" class="pw-toggle" data-pw="loginPass" aria-label="Show password" data-icon="eye"></button></span>
+        </label>
+        <div class="form-error" id="loginError" role="alert"></div>
+        <button class="btn btn-primary btn-lg btn-block" type="submit" id="loginSubmit"><span class="spin-ring" hidden></span><span class="btn-label">Log In</span><span data-icon="arrowRight"></span></button>
+        <p class="auth-switch">New to Blockwave? <button type="button" class="link-btn" data-authtab="signup">Create an account</button></p>
+      </form>
+
+      <form class="auth-form" id="signupForm" novalidate autocomplete="on" hidden>
+        <h2>Create your account</h2>
+        <p class="muted">Free forever. New accounts start with a <b class="grad-text">500 coins + 10 gems</b> welcome pack.</p>
+        <label class="field">
+          <span class="field-label">Username</span>
+          <span class="input-wrap"><span class="input-ico" data-icon="user"></span>
+            <input id="signupUser" name="username" type="text" placeholder="3–16 letters, numbers, _" autocomplete="username" maxlength="16"></span>
+        </label>
+        <label class="field">
+          <span class="field-label">Email</span>
+          <span class="input-wrap"><span class="input-ico" data-icon="mail"></span>
+            <input id="signupEmail" name="email" type="email" placeholder="you@example.com" autocomplete="email" maxlength="80"></span>
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">Password</span>
+            <span class="input-wrap"><span class="input-ico" data-icon="lock"></span>
+              <input id="signupPass" name="password" type="password" placeholder="6+ characters" autocomplete="new-password" maxlength="72">
+              <button type="button" class="pw-toggle" data-pw="signupPass" aria-label="Show password" data-icon="eye"></button></span>
+          </label>
+          <label class="field">
+            <span class="field-label">Confirm</span>
+            <span class="input-wrap"><span class="input-ico" data-icon="shield"></span>
+              <input id="signupConfirm" name="confirm" type="password" placeholder="Repeat password" autocomplete="new-password" maxlength="72"></span>
+          </label>
+        </div>
+        <div class="pw-meter" aria-hidden="true"><span></span><span></span><span></span><span></span><small id="pwLabel">Password strength</small></div>
+        <div class="form-error" id="signupError" role="alert"></div>
+        <button class="btn btn-primary btn-lg btn-block" type="submit" id="signupSubmit"><span class="spin-ring" hidden></span><span class="btn-label">Create Account</span><span data-icon="sparkles"></span></button>
+        <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-authtab="login">Log in instead</button></p>
+      </form>
+      <p class="auth-fine">Accounts &amp; progress are stored locally in this browser — no server needed for this demo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== APP ============================== -->
+<div class="app-shell hidden" id="appShell">
+<header class="topbar">
+  <button class="logo" data-nav="home" aria-label="Blockwave home">
+    <span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="logo-text">BLOCK<em>WAVE</em></span>
+  </button>
+  <nav class="mainnav" aria-label="Main navigation">
+    <button class="navlink active" data-nav="home"><span data-icon="home"></span><span class="nav-label">Home</span></button>
+    <button class="navlink" data-nav="catalog"><span data-icon="shop"></span><span class="nav-label">Catalog</span></button>
+    <button class="navlink" data-nav="create"><span data-icon="wrench"></span><span class="nav-label">Create</span></button>
+    <button class="navlink" data-nav="rewards"><span data-icon="gift"></span><span class="nav-label">Rewards</span><span class="nav-dot" id="rewardDot" hidden></span></button>
+    <button class="navlink navlink-play" data-nav="game"><span data-icon="gamepad"></span><span class="nav-label">Play</span></button>
+  </nav>
+  <div class="topbar-search">
+    <span data-icon="search"></span>
+    <input id="hubSearch" type="search" placeholder="Search games..." autocomplete="off" aria-label="Search games">
+  </div>
+  <div class="topbar-right">
+    <button class="dev-toggle-btn" id="devConsoleToggle" title="Open Dev Console (`)"><span data-icon="terminal"></span><span>Dev</span><kbd>`</kbd></button>
+    <div class="wallet" aria-label="Wallet">
+      <div class="currency coins" title="Coins"><span class="coin-ico" data-icon="coin"></span><span id="coinCount">0</span></div>
+      <div class="currency gems" title="Gems"><span class="gem-ico" data-icon="gem"></span><span id="gemCount">0</span></div>
+    </div>
+    <div class="profile-wrap">
+      <button class="profile-chip" id="profileChip" aria-haspopup="true" aria-expanded="false">
+        <span class="mini-avatar" id="miniAvatar"></span>
+        <span class="profile-meta"><span class="profile-name" id="profileName">Bloxer_01</span><small id="profileStreak">🔥 0 day streak</small></span>
+        <span class="chev" data-icon="chevronDown"></span>
+      </button>
+      <div class="profile-menu" id="profileMenu" hidden>
+        <div class="pm-head">
+          <span class="mini-avatar big" id="menuAvatar"></span>
+          <div><b id="menuName">Bloxer_01</b><small id="menuEmail">you@example.com</small><small id="menuSince">Member since today</small></div>
+        </div>
+        <div class="pm-stats">
+          <div><b id="menuRuns">0</b><small>Runs</small></div>
+          <div><b id="menuWins">0</b><small>Flood wins</small></div>
+          <div><b id="menuStreak">0</b><small>Day streak</small></div>
+        </div>
+        <button class="pm-item" data-nav="catalog" id="pmCustomize"><span data-icon="shirt"></span>Customize avatar</button>
+        <button class="pm-item" data-nav="rewards"><span data-icon="gift"></span>Daily rewards</button>
+        <button class="pm-item danger" id="logoutBtn"><span data-icon="logout"></span>Log out</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ============================= HOME (ROBLOX STYLE) ============================= -->
+  <section class="view active" id="view-home">
+    <div class="rbx-welcome">
+      <div class="rbx-welcome-left">
+        <div class="rbx-welcome-avatar" id="homeWelcomeAvatar"></div>
+        <div>
+          <h1 class="rbx-welcome-title">Welcome back, <span id="heroName" class="grad">Bloxer</span>!</h1>
+          <p class="rbx-welcome-sub">Pick an experience, join your crew, or build your own game in Blockwave Studio.</p>
+        </div>
+      </div>
+      <div class="rbx-welcome-actions">
+        <button class="btn btn-primary" data-nav="game"><span data-icon="play"></span>Survive the Flood</button>
+        <button class="btn btn-glass" data-nav="create"><span data-icon="wrench"></span>Create a Game</button>
+      </div>
+    </div>
+
+    <!-- Friends / Crew -->
+    <div class="rbx-section">
+      <div class="rbx-section-head">
+        <h2><span data-icon="users"></span>Friends <span class="rbx-count" id="crewOnlineCount">0 online</span></h2>
+      </div>
+      <div class="crew-strip" id="crewStrip"></div>
+    </div>
+
+    <!-- Continue Playing -->
+    <div class="rbx-section" id="continueSection" hidden>
+      <div class="rbx-section-head">
+        <h2><span data-icon="clock"></span>Continue Playing</h2>
+      </div>
+      <div class="games-grid" id="continueGrid"></div>
+    </div>
+
+    <!-- Discover / Recommended Experiences -->
+    <div class="rbx-section">
+      <div class="rbx-section-head">
+        <h2><span data-icon="sparkles"></span>Discover Experiences</h2>
+        <div class="genre-pills" id="genrePills">
+          <button class="genre-pill active" data-genre="all">All</button>
+          <button class="genre-pill" data-genre="survival">Survival</button>
+          <button class="genre-pill" data-genre="simulator">Simulator</button>
+          <button class="genre-pill" data-genre="obby">Obby</button>
+          <button class="genre-pill" data-genre="tycoon">Tycoon</button>
+          <button class="genre-pill" data-genre="community">Community</button>
+        </div>
+      </div>
+      <div class="games-grid" id="discoverGrid"></div>
+    </div>
+
+    <!-- Community Creations -->
+    <div class="rbx-section">
+      <div class="rbx-section-head">
+        <h2><span data-icon="wrench"></span>Community Creations <span class="rbx-count" id="communityCount">0 games</span></h2>
+        <button class="link-btn" data-nav="create">Open Studio <span data-icon="arrowRight"></span></button>
+      </div>
+      <div class="games-grid" id="communityGrid"></div>
+    </div>
+
+    <div class="home-grid">
+      <article class="panel feature-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Survive the Flood</h2>
+            <p class="muted">Outrun the rising water across five very different arenas. Collect coins on the way up and beat your best survival time — every coin counts toward your payout.</p>
+          </div>
+          <span class="badge badge-hot"><span data-icon="flame"></span>TOP GAME</span>
+        </div>
+        <div class="feature-strip" id="homeMaps"></div>
+        <div class="feature-foot">
+          <div class="feature-meta"><span class="meta-pill"><span data-icon="gamepad"></span>A/D Move</span><span class="meta-pill"><span data-icon="arrowRight"></span>Space Jump ×2</span><span class="meta-pill"><span data-icon="trophy"></span>Earn coins &amp; gems</span></div>
+          <button class="btn btn-primary" data-nav="game">Play Now <span data-icon="arrowRight"></span></button>
+        </div>
+      </article>
+
+      <aside class="panel reward-teaser" id="rewardTeaser">
+        <div class="panel-head">
+          <div>
+            <h2>Daily Reward</h2>
+            <p class="muted" id="teaserSub">Log in every day to grow your streak.</p>
+          </div>
+          <span class="streak-flame"><span data-icon="flame"></span><b id="teaserStreak">0</b></span>
+        </div>
+        <div class="teaser-days" id="teaserDays"></div>
+        <button class="btn btn-glass btn-block" id="teaserBtn">Open Rewards <span data-icon="arrowRight"></span></button>
+      </aside>
+    </div>
+
+    <div class="section-row">
+      <h2 class="row-title">Fresh in the Catalog</h2>
+      <button class="link-btn" data-nav="catalog">View all 24 items <span data-icon="arrowRight"></span></button>
+    </div>
+    <div class="home-catalog" id="homeCatalog"></div>
+  </section>
+
+  <!-- ============================ CATALOG ============================ -->
+  <section class="view" id="view-catalog">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">AVATAR SHOP</div>
+        <h1 class="page-title">Catalog</h1>
+        <p class="muted">Spend coins and gems on hats, faces, shirts, back gear and trails. Equip items instantly and see them on your character.</p>
+      </div>
+      <div class="catalog-wallet">
+        <div class="big-currency coins"><span class="coin-ico" data-icon="coin"></span><div><small>Coins</small><b id="catCoins">0</b></div></div>
+        <div class="big-currency gems"><span class="gem-ico" data-icon="gem"></span><div><small>Gems</small><b id="catGems">0</b></div></div>
+      </div>
+    </div>
+
+    <div class="catalog-layout">
+      <aside class="panel avatar-panel">
+        <div class="panel-head"><h2>Your Character</h2><span class="badge" id="avatarItemCount">0 equipped</span></div>
+        <div class="avatar-stage" id="avatarStage">
+          <div class="avatar-pedestal"></div>
+          <div class="avatar-glow"></div>
+          <div class="avatar" id="avatarPreview"></div>
+          <div class="sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="equipped-list" id="equippedList"></div>
+        <div class="avatar-actions">
+          <button class="btn btn-ghost btn-sm" id="unequipAllBtn"><span data-icon="refresh"></span>Reset look</button>
+          <button class="btn btn-glass btn-sm" id="randomizeBtn"><span data-icon="sparkles"></span>Randomize</button>
+        </div>
+        <p class="avatar-hint">Everything you equip shows up here and in <b>Survive the Flood</b> — hats, faces, shirts, back gear and trail effects all render live in-game.</p>
+      </aside>
+
+      <div class="catalog-main">
+        <div class="catalog-toolbar">
+          <div class="tabs" id="catalogTabs" role="tablist"></div>
+          <div class="toolbar-right">
+            <label class="switch-label"><input type="checkbox" id="ownedOnly"><span class="switch"></span> Owned only</label>
+            <div class="sort-select"><select id="catalogSort" aria-label="Sort catalog">
+              <option value="featured">Sort: Featured</option>
+              <option value="price-asc">Price: Low → High</option>
+              <option value="price-desc">Price: High → Low</option>
+              <option value="rarity">Rarity</option>
+            </select><span class="select-chev" data-icon="chevronDown"></span></div>
+          </div>
+        </div>
+        <div class="catalog-grid" id="catalogGrid"></div>
+        <div class="empty-state" id="catalogEmpty" hidden>No items match this filter.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ REWARDS ============================ -->
+  <section class="view" id="view-rewards">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">LOGIN STREAK</div>
+        <h1 class="page-title">Daily Rewards</h1>
+        <p class="muted">Come back every day to claim a bigger reward. Miss a day and the streak starts over — day 7 is the jackpot chest.</p>
+      </div>
+      <div class="panel streak-panel">
+        <div class="streak-big"><span class="streak-flame"><span data-icon="flame"></span></span><div><b id="streakCount">0</b><small>day streak</small></div></div>
+        <div class="streak-next"><small>Next claim in</small><b id="rewardTimer">Ready now</b></div>
+      </div>
+    </div>
+
+    <div class="panel rewards-panel">
+      <div class="reward-grid" id="rewardGrid"></div>
+      <div class="reward-foot">
+        <div class="reward-hint" id="rewardHint">Claim today's reward to start your streak.</div>
+        <button class="btn btn-primary btn-lg" id="claimRewardBtn"><span data-icon="gift"></span><span id="claimBtnLabel">Claim Day 1 Reward</span></button>
+      </div>
+    </div>
+
+    <div class="rewards-info">
+      <div class="panel info-card"><div class="info-ico" data-icon="coin"></div><h3>Coins</h3><p>Earned from daily rewards and every flood run. Use coins for hats, shirts, faces and gear.</p></div>
+      <div class="panel info-card"><div class="info-ico gem" data-icon="gem"></div><h3>Gems</h3><p>Rare currency from streak milestones and winning flood rounds. Unlocks legendary items.</p></div>
+      <div class="panel info-card"><div class="info-ico flame" data-icon="flame"></div><h3>Streaks</h3><p>Claim on consecutive days to climb the reward track. Day 7 pays out a legendary chest.</p></div>
+    </div>
+  </section>
+
+  <!-- ============================== GAME ============================== -->
+  <section class="view" id="view-game">
+    <div class="game-wrap">
+      <div class="game-top">
+        <div class="game-title">
+          <button class="btn btn-ghost btn-sm" data-nav="home"><span data-icon="arrowLeft"></span>Hub</button>
+          <div><h1>Survive the Flood</h1><p class="muted" id="gameSubtitle">Pick a map and climb before the water reaches you.</p></div>
+        </div>
+        <div class="game-wallet">
+          <div class="currency coins"><span class="coin-ico" data-icon="coin"></span><span id="gameCoins">0</span></div>
+          <div class="currency gems"><span class="gem-ico" data-icon="gem"></span><span id="gameGems">0</span></div>
+        </div>
+      </div>
+
+      <div class="map-picker" id="mapPicker"></div>
+
+      <div class="game-shell">
+        <div class="game-hud">
+          <div class="hud-chip"><small>MAP</small><b id="hudMap">—</b></div>
+          <div class="hud-chip"><small>TIME</small><b id="hudTime">0.0s</b></div>
+          <div class="hud-chip"><small>COINS</small><b id="hudCoins">0</b></div>
+          <div class="hud-chip"><small>BEST</small><b id="hudBest">—</b></div>
+          <div class="hud-water">
+            <div class="hud-water-label"><small>FLOOD LEVEL</small><span id="hudWaterPct">0%</span></div>
+            <div class="hud-water-track"><div id="hudWaterFill"></div></div>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="gameCanvas" width="960" height="560"></canvas>
+          <div class="game-toast" id="gameToast"></div>
+
+          <div class="game-overlay" id="gameOverlay">
+            <div class="overlay-card" id="overlayCard">
+              <div class="overlay-kicker" id="overlayKicker">SURVIVE THE FLOOD</div>
+              <h2 id="overlayTitle">Ready to climb?</h2>
+              <p id="overlayText">Move with A/D or the arrow keys. Jump with Space or W — press again in mid-air to double jump. Stay above the water until the flood drains.</p>
+              <div class="overlay-maps" id="overlayMaps"></div>
+              <div class="overlay-reward" id="overlayReward" hidden></div>
+              <div class="overlay-actions">
+                <button class="btn btn-primary btn-lg" id="overlayPlayBtn"><span data-icon="play"></span><span id="overlayPlayLabel">Start Run</span></button>
+                <button class="btn btn-ghost" id="overlaySecondaryBtn">Back to Hub</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="touch-controls" id="touchControls">
+          <div class="touch-move">
+            <button class="touch-btn" data-touch="left" aria-label="Move left">◀</button>
+            <button class="touch-btn" data-touch="right" aria-label="Move right">▶</button>
+          </div>
+          <button class="touch-btn touch-jump" data-touch="jump" aria-label="Jump">JUMP</button>
+        </div>
+      </div>
+
+      <div class="game-footer">
+        <div class="controls-hint">
+          <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Move</span>
+          <span><kbd>Space</kbd> / <kbd>W</kbd> Jump · double jump in air</span>
+          <span><kbd>R</kbd> Restart · <kbd>Esc</kbd> Pause</span>
+        </div>
+        <div class="map-tip" id="mapTip"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== PLAY HUB (SIM / OBBY / TYCOON / CUSTOM) ============================== -->
+  <section class="view" id="view-play">
+    <div class="game-wrap">
+      <div class="game-top">
+        <div class="game-title">
+          <button class="btn btn-ghost btn-sm" data-nav="home"><span data-icon="arrowLeft"></span>Home</button>
+          <div>
+            <h1 id="phTitle">Game</h1>
+            <p class="muted" id="phSubtitle">Have fun!</p>
+          </div>
+        </div>
+        <div class="game-wallet">
+          <button class="btn btn-glass btn-sm" id="phEditBtn" hidden><span data-icon="edit"></span>Edit</button>
+          <button class="btn btn-ghost btn-sm" id="phRestartBtn"><span data-icon="refresh"></span>Restart</button>
+          <div class="currency coins"><span class="coin-ico" data-icon="coin"></span><span id="phCoins">0</span></div>
+          <div class="currency gems"><span class="gem-ico" data-icon="gem"></span><span id="phGems">0</span></div>
+        </div>
+      </div>
+
+      <div class="playhub-layout" id="phLayout">
+        <div class="playhub-stage">
+          <div class="game-hud" id="phHud">
+            <div class="hud-chip"><small id="phStat1Label">STATUS</small><b id="phStat1">—</b></div>
+            <div class="hud-chip"><small id="phStat2Label">SCORE</small><b id="phStat2">0</b></div>
+            <div class="hud-chip"><small id="phStat3Label">BEST</small><b id="phStat3">—</b></div>
+          </div>
+          <div class="playhub-canvas-wrap">
+            <canvas id="playHubCanvas" width="960" height="540"></canvas>
+          </div>
+        </div>
+        <aside class="panel playhub-side" id="phSide"></aside>
+      </div>
+      <div class="game-footer">
+        <div class="controls-hint" id="phControlsHint">
+          <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Move</span>
+          <span><kbd>Space</kbd> / <kbd>W</kbd> Jump</span>
+        </div>
+        <div class="map-tip" id="phTip"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== CREATE STUDIO ============================== -->
+  <section class="view" id="view-create">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">BLOCKWAVE STUDIO</div>
+        <h1 class="page-title">Create a Game</h1>
+        <p class="muted">Build your own playable obby or coin rush map! Click on the canvas to place blocks, coins, bounce pads, lava, and a goal trophy.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-glass" id="studioImportBtn"><span data-icon="upload"></span>Import JSON</button>
+        <input type="file" id="studioImportFile" accept=".json,application/json" hidden>
+        <button class="btn btn-primary" id="studioNewBtn"><span data-icon="plus"></span>New Game</button>
+      </div>
+    </div>
+
+    <div class="studio-layout">
+      <aside class="panel">
+        <div class="panel-head" style="margin-bottom:8px">
+          <h2>My Games</h2>
+          <span class="badge" id="studioGameCount">0</span>
+        </div>
+        <p class="muted" style="font-size:12px">Published games show up right on the Home page under Community Creations.</p>
+        <div class="studio-list" id="studioList"></div>
+      </aside>
+
+      <div class="panel studio-editor-wrap" id="studioEditor">
+        <div class="studio-toolbar">
+          <div class="tool-palette" id="studioTools">
+            <button class="tool-btn active" data-tool="plat"><i class="tool-swatch" style="background:#5b9bff"></i>Platform</button>
+            <button class="tool-btn" data-tool="moving"><i class="tool-swatch" style="background:#a78bfa"></i>Moving</button>
+            <button class="tool-btn" data-tool="bounce"><i class="tool-swatch" style="background:#34d399"></i>Bounce</button>
+            <button class="tool-btn" data-tool="lava"><i class="tool-swatch" style="background:#fb7185"></i>Lava</button>
+            <button class="tool-btn" data-tool="coin"><i class="tool-swatch" style="background:#ffd34d;border-radius:50%"></i>Coin</button>
+            <button class="tool-btn" data-tool="gem"><i class="tool-swatch" style="background:#4fe3e0;transform:rotate(45deg)"></i>Gem</button>
+            <button class="tool-btn" data-tool="spawn"><i class="tool-swatch" style="background:#ffffff;border-radius:50%"></i>Spawn</button>
+            <button class="tool-btn" data-tool="goal"><i class="tool-swatch" style="background:#f59e0b"></i>Goal</button>
+            <button class="tool-btn" data-tool="erase"><span data-icon="trash"></span>Erase</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" id="studioClearBtn"><span data-icon="trash"></span>Clear</button>
+            <button class="btn btn-ghost btn-sm" id="studioExportBtn"><span data-icon="download"></span>Export</button>
+            <button class="btn btn-glass btn-sm" id="studioTestBtn"><span data-icon="play"></span>Test Play</button>
+            <button class="btn btn-primary btn-sm" id="studioSaveBtn"><span data-icon="check"></span>Save &amp; Publish</button>
+          </div>
+        </div>
+
+        <div class="studio-canvas-wrap">
+          <canvas id="studioCanvas" width="960" height="540"></canvas>
+        </div>
+
+        <div class="studio-meta-grid">
+          <div class="studio-field">
+            <label for="stTitle">Game Title</label>
+            <input id="stTitle" type="text" maxlength="40" placeholder="My Awesome Obby">
+          </div>
+          <div class="studio-field">
+            <label for="stTheme">Sky Theme</label>
+            <select id="stTheme">
+              <option value="sunset">Sunset Docks</option>
+              <option value="neon">Neon Rooftops</option>
+              <option value="sky">Sky Clouds</option>
+              <option value="harbor">Frozen Harbor</option>
+              <option value="foundry">Molten Foundry</option>
+            </select>
+          </div>
+          <div class="studio-field">
+            <label for="stMode">Mode</label>
+            <select id="stMode">
+              <option value="obby">Obby (Reach the Goal)</option>
+              <option value="collector">Coin Rush (Grab All Coins)</option>
+            </select>
+          </div>
+          <div class="studio-field">
+            <label for="stGravity">Gravity</label>
+            <select id="stGravity">
+              <option value="0.7">Low (Moon)</option>
+              <option value="1" selected>Normal</option>
+              <option value="1.3">Heavy</option>
+            </select>
+          </div>
+          <div class="studio-field" style="grid-column: span 2">
+            <label for="stDesc">Description</label>
+            <input id="stDesc" type="text" maxlength="140" placeholder="Tell players what makes your game fun...">
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <small class="muted">Left-click canvas to place · Right-click (or use Erase) to remove an object · <span id="studioObjCount">0 objects</span></small>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm" id="studioDupBtn"><span data-icon="copy"></span>Duplicate</button>
+            <button class="btn btn-danger btn-sm" id="studioDelBtn"><span data-icon="trash"></span>Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>Blockwave — an original blocky playground demo. Not affiliated with Roblox.</span>
+  <span>Progress saves automatically to your account in this browser.</span>
+</footer>
+</div>
+
+<div class="dev-console" id="devConsole" hidden role="dialog" aria-label="Blockwave Dev Console">
+  <div class="dev-head">
+    <span class="dev-head-title"><span data-icon="terminal"></span>BLOCKWAVE DEV CONSOLE</span>
+    <button class="dev-close" id="devCloseBtn" aria-label="Close dev console"><span data-icon="x"></span></button>
+  </div>
+  <div class="dev-body">
+    <div class="dev-tabs">
+      <button class="dev-tab active" data-devtab="currency">Currency</button>
+      <button class="dev-tab" data-devtab="account">Account</button>
+      <button class="dev-tab" data-devtab="cheats">Cheats</button>
+    </div>
+
+    <div class="dev-section" data-devpane="currency">
+      <span class="dev-label">Coins Editor</span>
+      <div class="dev-row">
+        <input class="dev-input" id="devCoinsInput" type="number" min="0" step="100" placeholder="Amount">
+        <button class="dev-btn gold" id="devSetCoins">Set</button>
+        <button class="dev-btn gold" id="devAddCoins">Add</button>
+      </div>
+      <div class="dev-row">
+        <button class="dev-btn" data-coinadd="1000">+1K</button>
+        <button class="dev-btn" data-coinadd="10000">+10K</button>
+        <button class="dev-btn" data-coinadd="100000">+100K</button>
+        <button class="dev-btn" data-coinadd="1000000">+1M</button>
+        <button class="dev-btn danger" id="devZeroCoins">Zero</button>
+      </div>
+      <span class="dev-label" style="margin-top:4px">Gems Editor</span>
+      <div class="dev-row">
+        <input class="dev-input" id="devGemsInput" type="number" min="0" step="10" placeholder="Amount">
+        <button class="dev-btn cyan" id="devSetGems">Set</button>
+        <button class="dev-btn cyan" id="devAddGems">Add</button>
+      </div>
+      <div class="dev-row">
+        <button class="dev-btn" data-gemadd="50">+50</button>
+        <button class="dev-btn" data-gemadd="500">+500</button>
+        <button class="dev-btn" data-gemadd="5000">+5K</button>
+        <button class="dev-btn danger" id="devZeroGems">Zero</button>
+      </div>
+    </div>
+
+    <div class="dev-section" data-devpane="account" hidden>
+      <span class="dev-label">Catalog &amp; Inventory</span>
+      <div class="dev-row">
+        <button class="dev-btn cyan" id="devUnlockAll">Unlock All 24 Items</button>
+        <button class="dev-btn danger" id="devClearItems">Clear Owned</button>
+      </div>
+      <span class="dev-label" style="margin-top:4px">Daily Streak</span>
+      <div class="dev-row">
+        <button class="dev-btn gold" id="devResetDaily">Reset Claim Cooldown</button>
+        <button class="dev-btn" id="devSetStreak7">Set Streak 7</button>
+      </div>
+      <span class="dev-label" style="margin-top:4px">Danger Zone</span>
+      <div class="dev-row">
+        <button class="dev-btn" id="devExportState">Export Save JSON</button>
+        <button class="dev-btn danger" id="devResetState">Reset Account State</button>
+      </div>
+    </div>
+
+    <div class="dev-section" data-devpane="cheats" hidden>
+      <span class="dev-label">Gameplay Modifiers</span>
+      <div class="dev-row">
+        <button class="dev-btn" id="devToggleGod">God Mode: OFF</button>
+        <button class="dev-btn" id="devToggleInfJump">Infinite Jump: OFF</button>
+      </div>
+      <span class="dev-label" style="margin-top:4px">Speed Multiplier</span>
+      <div class="dev-row">
+        <button class="dev-btn" data-speed="1">1×</button>
+        <button class="dev-btn" data-speed="1.5">1.5×</button>
+        <button class="dev-btn" data-speed="2">2×</button>
+        <button class="dev-btn" data-speed="3">3×</button>
+      </div>
+      <span class="dev-label" style="margin-top:4px">Quick Actions</span>
+      <div class="dev-row">
+        <button class="dev-btn gold" id="devGiveSimCash">Max Simulator Upgrades</button>
+        <button class="dev-btn cyan" id="devGiveTycoon">+5 Each Dropper</button>
+      </div>
+    </div>
+
+    <div class="dev-log" id="devLog"></div>
+  </div>
+  <form class="dev-cli-form" id="devCliForm">
+    <span class="dev-cli-prompt">&gt;</span>
+    <input class="dev-input" id="devCliInput" type="text" placeholder="Type command (help, coins 9999, gems 500, give all...)" autocomplete="off">
+    <button class="dev-btn cyan" type="submit">Run</button>
+  </form>
+</div>
+
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+<div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+
+<script src="js/icons.js?v=11"></script>
+<script src="js/data.js?v=11"></script>
+<script src="js/store.js?v=11"></script>
+<script src="js/vendor/three.min.js?v=11"></script>
+<script src="js/three-kit.js?v=11"></script>
+<script src="js/avatar.js?v=11"></script>
+<script src="js/catalog.js?v=11"></script>
+<script src="js/rewards.js?v=11"></script>
+<script src="js/render.js?v=11"></script>
+<script src="js/game.js?v=11"></script>
+<script src="js/games-hub.js?v=11"></script>
+<script src="js/creator.js?v=11"></script>
+<script src="js/devconsole.js?v=11"></script>
+<script src="js/app.js?v=11"></script>
+</body>
+</html>
