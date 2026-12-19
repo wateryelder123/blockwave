@@ -403,8 +403,8 @@
       });
 
       if (this.mode === "tycoon") {
-        this.px = 0; this.py = 0.0; this.pz = 5;
-        this.spawnPos = { x: 0, y: 0.5, z: 5 };
+        this.px = 0; this.py = 1.2; this.pz = 5;
+        this.spawnPos = { x: 0, y: 1.2, z: 5 };
       }
       this.camYaw = 0.25; this.camPitch = 0.5; this.camDist = 14;
     },
@@ -463,9 +463,9 @@
         this.scene.add(B.box(1.1, 3.4, 1.1, trunkM, x, 1.7, z));
         this.scene.add(B.box(3.8, 2.6, 3.8, leafM, x, 4.2, z));
       });
-      // spawn cleanly right on top of ground platform (0,0,0) with feet flush
-      this.px = 0; this.py = 0.0; this.pz = 7;
-      this.spawnPos = { x: 0, y: 0.5, z: 7 };
+      // spawn safely above ground so frame-1 gravity lands cleanly
+      this.px = 0; this.py = 1.2; this.pz = 7;
+      this.spawnPos = { x: 0, y: 1.2, z: 7 };
       this.camYaw = 0; this.camPitch = 0.36; this.camDist = 11;
     },
 
@@ -604,7 +604,7 @@
             this._respawn();
             return;
           }
-          if (this.vy <= 0 && prevY >= top - 0.35 && this.py <= top + 0.05) {
+          if (this.vy <= 0 && prevY >= top - 1.0 && this.py <= top + 0.08 && this.py >= top - 1.35) {
             this.py = top;
             if (p.bounce) {
               this.vy = 16.5 * (Number(this.meta.jumpPower) || 1);
@@ -624,6 +624,7 @@
       if (this.mode === "simulator") {
         this.px = clamp(this.px, -16, 16);
         this.pz = clamp(this.pz, -16, 16);
+        if (this.py < 0) { this.py = 0; this.vy = 0; this.onGround = true; this.jumps = 1; }
         if (this.magnetRing) {
           this.magnetRing.position.set(this.px, 0.06, this.pz);
           const sc = 1 + (simUps.magnet || 0) * 0.16;
@@ -633,7 +634,14 @@
       } else if (this.mode === "tycoon") {
         this.px = clamp(this.px, -15, 15);
         this.pz = clamp(this.pz, -11, 11);
+        if (this.py < 0) { this.py = 0; this.vy = 0; this.onGround = true; this.jumps = 1; }
         this._updateTycoon3D(dt);
+      } else if (this.mode === "hangout" || this.mode === "arena") {
+        const lim = this.mode === "hangout" ? 21 : 20;
+        this.px = clamp(this.px, -lim, lim);
+        this.pz = clamp(this.pz, -lim, lim);
+        if (this.py < 0) { this.py = 0; this.vy = 0; this.onGround = true; this.jumps = 1; }
+        this._updateObbyPickups(dt);
       } else {
         // obby & custom fall check
         if ((this.lavaObj && this.py < this.lavaObj.y && !dev.godMode) || this.py < -16) {
